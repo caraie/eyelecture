@@ -28,42 +28,7 @@
 
   <ol class="review">
     @for (question of attempt.questions; track question.sortOrder) {
-      <li
-        class="r-item el-card"
-        [class.right]="question.chosenIndex === question.correctIndex"
-      >
-        <p class="r-prompt">
-          <span class="r-num">{{ question.sortOrder + 1 }}</span>
-          {{ question.prompt }}
-        </p>
-
-        <ul class="r-options">
-          @for (option of question.options; track $index; let i = $index) {
-            <li
-              [class.correct]="i === question.correctIndex"
-              [class.chosen]="i === question.chosenIndex"
-            >
-              <mat-icon>
-                @if (i === question.correctIndex) {
-                  check_circle
-                } @else if (i === question.chosenIndex) {
-                  cancel
-                } @else {
-                  radio_button_unchecked
-                }
-              </mat-icon>
-              {{ option }}
-            </li>
-          }
-        </ul>
-
-        @if (question.chosenIndex === null) {
-          <p class="r-blank">You left this one blank.</p>
-        }
-        @if (question.explanation) {
-          <p class="r-why">{{ question.explanation }}</p>
-        }
-      </li>
+      <li><el-question-review [question]="question" /></li>
     }
   </ol>
 }

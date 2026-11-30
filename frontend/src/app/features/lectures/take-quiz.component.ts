@@ -12,6 +12,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatRadioModule } from '@angular/material/radio';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { QuestionReviewComponent } from '../../shared/components/question-review.component';
 import { QuizAttemptsService } from '../../core/services/quiz-attempts.service';
 import { NotificationService } from '../../core/services/notification.service';
 import {
@@ -37,6 +38,7 @@ import {
     MatRadioModule,
     MatProgressBarModule,
     MatProgressSpinnerModule,
+    QuestionReviewComponent,
   ],
   templateUrl: './take-quiz.component.html',
   styleUrl: './take-quiz.component.scss',

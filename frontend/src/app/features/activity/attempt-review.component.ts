@@ -10,6 +10,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { QuestionReviewComponent } from '../../shared/components/question-review.component';
 import { QuizAttemptsService } from '../../core/services/quiz-attempts.service';
 import { NotificationService } from '../../core/services/notification.service';
 import {
@@ -31,6 +32,7 @@ import {
     MatIconModule,
     MatButtonModule,
     MatProgressSpinnerModule,
+    QuestionReviewComponent,
   ],
   templateUrl: './attempt-review.component.html',
   styleUrl: '../lectures/take-quiz.component.scss',
