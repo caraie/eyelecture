@@ -157,3 +157,74 @@
     max-width: 360px;
   }
 }
+
+/* ---- Dragging to reorder (EYE-43) ----
+   The grip is what says a row can be moved; the arrows beside it are how it is
+   moved without a mouse. Both, because this list decides the menu every learner
+   browses the bank by, and it should not need a pointing device to put right. */
+.grip {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-sm);
+  background: transparent;
+  color: var(--md-sys-color-on-surface-muted);
+  cursor: grab;
+
+  &:active {
+    cursor: grabbing;
+  }
+
+  &:hover {
+    color: var(--md-sys-color-on-surface-variant);
+    background: var(--md-sys-color-surface-container);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--md-sys-color-primary);
+    outline-offset: 1px;
+  }
+
+  .mat-icon {
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+  }
+}
+
+/* The gap the row came from: the same height, so nothing below it jumps. */
+.drop-slot {
+  min-height: 56px;
+  border: 1px dashed var(--md-sys-color-primary);
+  border-radius: var(--md-sys-shape-corner-lg);
+  background: var(--md-sys-color-surface-container);
+
+  &.sub-slot {
+    min-height: 40px;
+    border-radius: var(--md-sys-shape-corner-md);
+  }
+}
+
+/* The row under the cursor. Lifted rather than tinted, so it still reads as
+   the same row and not as a new thing that appeared. */
+.cdk-drag-preview {
+  box-shadow: var(--md-sys-elevation-4);
+  border-radius: var(--md-sys-shape-corner-lg);
+  background: var(--md-sys-color-surface);
+  opacity: 0.97;
+}
+
+.cdk-drag-placeholder {
+  opacity: 0;
+}
+
+/* Only while a drag is actually settling. Animating every row all the time
+   would make the up and down buttons feel laggy. */
+.cdk-drag-animating,
+.cdk-drop-list-dragging .cdk-drag:not(.cdk-drag-placeholder) {
+  transition: transform var(--motion-base) var(--ease-standard);
+}

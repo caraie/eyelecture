@@ -47,10 +47,24 @@
       No sections yet. The first one is the first shelf learners will see.
     </p>
   } @else {
-    <ul class="sections">
+    <ul class="sections" cdkDropList (cdkDropListDropped)="dropSection($event)">
       @for (section of sections(); track section.id; let i = $index) {
-        <li class="el-card section">
+        <li class="el-card section" cdkDrag [cdkDragDisabled]="busyId() !== null">
+          <!-- What the row looks like in the gap it came from. Kept the same
+               height as the row, so nothing below it jumps while dragging. -->
+          <div class="drop-slot" *cdkDragPlaceholder></div>
+
           <header class="sec-head">
+            <button
+              type="button"
+              class="grip"
+              cdkDragHandle
+              aria-label="Drag to reorder this section"
+              matTooltip="Drag to reorder"
+            >
+              <mat-icon>drag_indicator</mat-icon>
+            </button>
+
             <button
               mat-icon-button
               type="button"
@@ -144,9 +158,24 @@
                 Nothing filed under this section yet.
               </p>
             } @else {
-              <ul class="subs">
+              <ul
+                class="subs"
+                cdkDropList
+                (cdkDropListDropped)="dropSubsection(section, $event)"
+              >
                 @for (sub of section.subsections; track sub.id; let j = $index) {
-                  <li class="sub">
+                  <li class="sub" cdkDrag [cdkDragDisabled]="busyId() !== null">
+                    <div class="drop-slot sub-slot" *cdkDragPlaceholder></div>
+                    <button
+                      type="button"
+                      class="grip"
+                      cdkDragHandle
+                      aria-label="Drag to reorder this subsection"
+                      matTooltip="Drag to reorder"
+                    >
+                      <mat-icon>drag_indicator</mat-icon>
+                    </button>
+
                     @if (busyId() === sub.id) {
                       <mat-spinner diameter="18" />
                     } @else if (editingId() === sub.id) {

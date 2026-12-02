@@ -5,6 +5,11 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import {
+  CdkDragDrop,
+  DragDropModule,
+  moveItemInArray,
+} from '@angular/cdk/drag-drop';
 import { LectureBankService } from '../../core/services/lecture-bank.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { Section, Subsection } from '../../core/models/lecture-bank.model';
@@ -12,9 +17,12 @@ import { Section, Subsection } from '../../core/models/lecture-bank.model';
 /**
  * The shelves of the Lecture Bank: sections, and the subsections inside them.
  *
- * Reordering is by up/down buttons rather than drag and drop. Drag is nicer with
- * a mouse and unusable without one, and this list is edited rarely and read
- * constantly — the keyboard-reachable version is the one worth having first.
+ * Reordering is by dragging a row's handle, and also by up and down buttons.
+ * Both, not either: drag is nicer with a mouse and unusable without one, and a
+ * list that decides the menu every learner browses by should not need a mouse
+ * to put in order. The grip icon is what says a row can be moved at all —
+ * arrows alone read as a fiddly detail rather than as an invitation.
+ *
  * Each move sends the whole list, which is what the API asks for.
  */
 @Component({
@@ -27,6 +35,7 @@ import { Section, Subsection } from '../../core/models/lecture-bank.model';
     MatInputModule,
     MatProgressSpinnerModule,
     MatTooltipModule,
+    DragDropModule,
   ],
   templateUrl: './lecture-bank.component.html',
   styleUrl: './lecture-bank.component.scss',
@@ -210,9 +219,25 @@ export class LectureBankAdminComponent {
 
     const reordered = [...current];
     [reordered[index], reordered[target]] = [reordered[target], reordered[index]];
+    this.saveSectionOrder(reordered, current);
+  }
 
-    // Shown moved straight away; the server's answer replaces it either way, and
-    // a failure puts the old order back.
+  /** Dropped after a drag. Same move, a different way of asking for it. */
+  dropSection(event: CdkDragDrop<Section[]>): void {
+    if (event.previousIndex === event.currentIndex || this.busyId()) return;
+
+    const current = this.sections();
+    const reordered = [...current];
+    moveItemInArray(reordered, event.previousIndex, event.currentIndex);
+    this.saveSectionOrder(reordered, current);
+  }
+
+  /**
+   * Shown moved straight away; the server's answer replaces it either way, and
+   * a failure puts the old order back rather than leaving the screen telling a
+   * story the database does not agree with.
+   */
+  private saveSectionOrder(reordered: Section[], previous: Section[]): void {
     this.sections.set(reordered);
     this.busyId.set('order');
     this.api.reorderSections(reordered.map((s) => s.id)).subscribe({
@@ -222,7 +247,7 @@ export class LectureBankAdminComponent {
       },
       error: (error: unknown) => {
         this.busyId.set(null);
-        this.sections.set(current);
+        this.sections.set(previous);
         this.notify.showHttpError(error, 'Could not reorder the sections');
       },
     });
@@ -232,9 +257,28 @@ export class LectureBankAdminComponent {
     const target = index + delta;
     if (target < 0 || target >= section.subsections.length || this.busyId()) return;
 
-    const previous = this.sections();
     const reordered = [...section.subsections];
     [reordered[index], reordered[target]] = [reordered[target], reordered[index]];
+    this.saveSubsectionOrder(section, reordered);
+  }
+
+  /**
+   * Within one section only — each section is its own drop list.
+   *
+   * Dragging a subsection onto another section would be refiling rather than
+   * reordering: it moves every lecture on that shelf, and doing that silently
+   * because somebody's hand slipped is not a trade worth making.
+   */
+  dropSubsection(section: Section, event: CdkDragDrop<Subsection[]>): void {
+    if (event.previousIndex === event.currentIndex || this.busyId()) return;
+
+    const reordered = [...section.subsections];
+    moveItemInArray(reordered, event.previousIndex, event.currentIndex);
+    this.saveSubsectionOrder(section, reordered);
+  }
+
+  private saveSubsectionOrder(section: Section, reordered: Subsection[]): void {
+    const previous = this.sections();
 
     this.sections.update((all) =>
       all.map((s) => (s.id === section.id ? { ...s, subsections: reordered } : s)),
