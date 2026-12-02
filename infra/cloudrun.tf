@@ -160,6 +160,18 @@ resource "google_cloud_run_v2_service" "api" {
         }
       }
 
+      # Put in by hand rather than by Terraform — see secrets.tf. Absent or
+      # blank means lectures are not indexed and search matches words instead.
+      env {
+        name = "OPENAI_API_KEY"
+        value_source {
+          secret_key_ref {
+            secret  = google_secret_manager_secret.external["openai-api-key"].secret_id
+            version = "latest"
+          }
+        }
+      }
+
       resources {
         limits = {
           cpu    = "1"
@@ -199,6 +211,8 @@ resource "google_cloud_run_v2_service" "api" {
 
   depends_on = [
     google_secret_manager_secret_iam_member.api_access,
+    google_secret_manager_secret_iam_member.api_external_access,
+    google_secret_manager_secret_version.external_placeholder,
     google_project_iam_member.api_sql_client,
   ]
 

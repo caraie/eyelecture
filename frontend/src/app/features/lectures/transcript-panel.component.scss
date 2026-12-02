@@ -1,0 +1,83 @@
+:host {
+  display: block;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+  margin-bottom: var(--sp-3);
+
+  .spacer {
+    flex: 1;
+  }
+}
+
+.count {
+  margin: 0;
+  font-size: 13px;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.follow.on {
+  border-color: var(--md-sys-color-primary);
+  color: var(--md-sys-color-primary);
+}
+
+/* Capped and scrolled on purpose: a lecture-length transcript is hundreds of
+   lines, and letting it run would put the rest of the page below a wall of
+   text nobody scrolls past. */
+.lines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 60vh;
+  overflow-y: auto;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-lg);
+  background: var(--md-sys-color-surface);
+}
+
+.line {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: var(--sp-3);
+  width: 100%;
+  padding: 9px var(--sp-4);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--md-sys-color-surface-container);
+  }
+
+  /* The line being spoken. A left edge here is not the rail the design system
+     warns about on cards — it is a cursor in a running list, and it moves. */
+  &.here {
+    background: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container);
+
+    .at {
+      color: inherit;
+      font-weight: 600;
+    }
+  }
+}
+
+.at {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--md-sys-color-on-surface-muted);
+  padding-top: 2px;
+}
+
+.said {
+  font-size: 14px;
+  line-height: 1.55;
+}

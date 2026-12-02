@@ -37,34 +37,37 @@ export class CreateLectureDto {
   @MaxLength(300)
   title!: string;
 
-  /** Rich text. Left as typed, apart from trimming — it is HTML, not a label. */
-  @ApiPropertyOptional()
-  @IsOptional()
-  @IsString()
-  @MaxLength(20_000)
-  objectives?: string | null;
-
+  /**
+   * One line per objective. Blank lines are dropped rather than stored: an
+   * empty bullet is something the author was in the middle of, not something
+   * they meant to publish.
+   */
   @ApiPropertyOptional({ type: [String] })
   @IsOptional()
   @IsArray()
   @ArrayMaxSize(25)
   @IsString({ each: true })
+  @MaxLength(500, { each: true })
   @Transform(({ value }) =>
-    Array.isArray(value)
-      ? [...new Set(value.map(clean).filter(Boolean))].slice(0, 25)
-      : [],
+    Array.isArray(value) ? value.map(clean).filter(Boolean).slice(0, 25) : [],
   )
-  keywords?: string[];
-
-  @ApiPropertyOptional({ enum: LectureVisibility })
-  @IsOptional()
-  @IsEnum(LectureVisibility)
-  visibility?: LectureVisibility;
+  objectives?: string[];
 
   /**
-   * Who wrote it. Left out means the person creating it, which is almost
-   * always right — an administrator filing a colleague's deck is the case
-   * this exists for.
+   * The name on the title slide. Not an account: most of the people credited
+   * on these lectures do not have one. See EYE-29.
+   */
+  @ApiPropertyOptional({ example: 'Sarah Chen' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  @Transform(({ value }) => clean(value) || null)
+  authorName?: string | null;
+
+  /**
+   * Who may edit it. Left out means the person creating it, which is almost
+   * always right. This is a different question from whose name is on the
+   * lecture — that one is `authorName`.
    */
   @ApiPropertyOptional({ format: 'uuid' })
   @IsOptional()
@@ -139,8 +142,7 @@ export class LectureResponseDto {
   @ApiProperty() id!: string;
   @ApiProperty() subsectionId!: string;
   @ApiProperty() title!: string;
-  @ApiProperty({ nullable: true }) objectives!: string | null;
-  @ApiProperty({ type: [String] }) keywords!: string[];
+  @ApiProperty({ type: [String] }) objectives!: string[];
   @ApiProperty({ enum: LectureStatus }) status!: LectureStatus;
   @ApiProperty({ enum: LectureVisibility }) visibility!: LectureVisibility;
   @ApiProperty({ nullable: true }) publishedAt!: Date | null;
@@ -170,15 +172,20 @@ export class LectureResponseDto {
       id: lecture.id,
       subsectionId: lecture.subsectionId,
       title: lecture.title,
-      objectives: lecture.objectives,
-      keywords: lecture.keywords ?? [],
+      objectives: lecture.objectives ?? [],
       status: lecture.status,
       visibility: lecture.visibility,
       publishedAt: lecture.publishedAt,
       // Null when the account was deleted. The screen says "Author removed"
       // rather than inventing a name.
       authorId: lecture.authorId,
-      authorName: author ? `${author.firstName} ${author.lastName}`.trim() : null,
+      // The typed credit wins. It is the name on the title slide, which is
+      // the question a reader is asking; the account is only there to say who
+      // may edit. Falls back to the account's name for lectures filed before
+      // anybody was asked to type one. See EYE-29.
+      authorName:
+        lecture.authorName ??
+        (author ? `${author.firstName} ${author.lastName}`.trim() : null),
       // Only worth saying when it differs — "filed by" the author themselves
       // is noise on every other lecture.
       createdByName:

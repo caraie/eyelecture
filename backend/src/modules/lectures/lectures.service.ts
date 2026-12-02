@@ -24,6 +24,7 @@ import { LectureStatus } from './enums/lecture-status.enum';
 import { LectureVisibility } from './enums/lecture-visibility.enum';
 import { StorageService, UploadTicket } from '../storage/storage.service';
 import { ConverterService } from '../storage/converter.service';
+import { SearchService } from './search.service';
 import { AssetConversionStatus } from './enums/asset-conversion-status.enum';
 import {
   CreateLectureDto,
@@ -69,6 +70,23 @@ const RULES: Record<
     maxBytes: 10 * 1024 * 1024,
     label: 'a JPEG, PNG or WebP image',
   },
+  /**
+   * WebVTT or SubRip, because those are what every captioning tool emits and
+   * both carry the one thing a plain text transcript cannot: timings. Without
+   * them there are no captions, no jumping to a moment, and no way to say
+   * which line is being spoken. Browsers send either as text/plain or as
+   * nothing at all, so the list is wider than it looks.
+   */
+  [LectureAssetKind.TRANSCRIPT]: {
+    types: [
+      'text/vtt',
+      'text/plain',
+      'application/x-subrip',
+      'application/octet-stream',
+    ],
+    maxBytes: 5 * 1024 * 1024,
+    label: 'a WebVTT (.vtt) or SubRip (.srt) transcript',
+  },
 };
 
 @Injectable()
@@ -89,6 +107,7 @@ export class LecturesService {
     private readonly storage: StorageService,
     private readonly converter: ConverterService,
     private readonly config: ConfigService,
+    private readonly search: SearchService,
   ) {}
 
   private readonly logger = new Logger(LecturesService.name);
@@ -103,8 +122,25 @@ export class LecturesService {
    */
   async findPublished(
     viewer: User,
-    filter: { subsectionId?: string; sectionId?: string } = {},
+    filter: { subsectionId?: string; sectionId?: string; q?: string } = {},
   ): Promise<Lecture[]> {
+    /**
+     * A search narrows the list to what it is about, and orders it by how
+     * well. Done before the query rather than after, so the shelf filters and
+     * the institution rules still apply on top: searching is a way of finding
+     * lectures you are allowed to see, never a way around that. See EYE-32.
+     */
+    let ranked: string[] | null = null;
+    if (filter.q?.trim()) {
+      ranked = await this.search.search(filter.q);
+      if (ranked === null) {
+        // No embeddings configured, or the query could not be embedded. Fall
+        // back to matching words, which is what search was before any of this.
+        ranked = await this.wordSearch(filter.q);
+      }
+      if (!ranked.length) return [];
+    }
+
     const query = this.lectures
       .createQueryBuilder('lecture')
       .leftJoinAndSelect('lecture.assets', 'asset')
@@ -138,7 +174,44 @@ export class LecturesService {
       );
     }
 
-    return this.withQuestionCounts(await query.getMany());
+    if (ranked) {
+      query.andWhere('lecture.id IN (:...ranked)', { ranked });
+    }
+
+    const found = await this.withQuestionCounts(await query.getMany());
+    if (!ranked) return found;
+
+    // Back into the order the search put them in: the database returned them
+    // by publication date, which is the opposite of what was asked for.
+    const rank = new Map(ranked.map((id, at) => [id, at]));
+    return found.sort(
+      (a, b) => (rank.get(a.id) ?? 0) - (rank.get(b.id) ?? 0),
+    );
+  }
+
+  /**
+   * What search was before meaning: the words, in the title and objectives.
+   *
+   * Kept as the fallback rather than removed, because an environment with no
+   * embedding key — a laptop, a test, a deployment where the secret is not in
+   * yet — should have a worse search, not a broken one.
+   */
+  private async wordSearch(term: string): Promise<string[]> {
+    const text = term.trim();
+    if (!text) return [];
+
+    const rows = await this.lectures
+      .createQueryBuilder('lecture')
+      .select('lecture.id', 'id')
+      .where('lecture.status = :status', { status: LectureStatus.PUBLISHED })
+      .andWhere(
+        `(lecture.title ILIKE :like OR array_to_string(lecture.objectives, ' ') ILIKE :like)`,
+        { like: `%${text}%` },
+      )
+      .limit(50)
+      .getRawMany<{ id: string }>();
+
+    return rows.map((row) => row.id);
   }
 
   /**
@@ -285,10 +358,16 @@ export class LecturesService {
       this.lectures.create({
         subsectionId: dto.subsectionId,
         title: dto.title,
-        objectives: dto.objectives ?? null,
-        keywords: dto.keywords ?? [],
-        visibility: dto.visibility ?? LectureVisibility.ALL_INSTITUTIONS,
+        objectives: dto.objectives ?? [],
+        // Always, and no longer asked: a lecture in the bank is meant to be
+        // read, and the toggle offered a choice whose answer was always the
+        // same. The column stays in case institution-only sharing comes back
+        // as a real feature with a real reason. See EYE-30.
+        visibility: LectureVisibility.ALL_INSTITUTIONS,
         authorId: author.id,
+        // The name on the title slide, defaulting to whoever is filing it.
+        authorName:
+          dto.authorName ?? `${creator.firstName} ${creator.lastName}`.trim(),
         createdById: creator.id,
         // Captured now rather than read from the author later: somebody who
         // moves institutions does not take their published lectures with them.
@@ -311,9 +390,8 @@ export class LecturesService {
       lecture.subsectionId = dto.subsectionId;
     }
     if (dto.title !== undefined) lecture.title = dto.title;
-    if (dto.objectives !== undefined) lecture.objectives = dto.objectives ?? null;
-    if (dto.keywords !== undefined) lecture.keywords = dto.keywords;
-    if (dto.visibility !== undefined) lecture.visibility = dto.visibility;
+    if (dto.objectives !== undefined) lecture.objectives = dto.objectives ?? [];
+    if (dto.authorName !== undefined) lecture.authorName = dto.authorName;
 
     if (dto.authorId !== undefined && dto.authorId !== lecture.authorId) {
       const author = await this.findAuthor(dto.authorId);
@@ -333,6 +411,11 @@ export class LecturesService {
     }
 
     await this.lectures.save(lecture);
+    // The title and the objectives are most of what search knows about a
+    // lecture, so a save is a reason to rebuild its index. Never awaited: an
+    // author pressing Save should not wait on an embedding API, nor have
+    // their save fail because one is down. See EYE-32.
+    this.search.reindexInBackground(id);
     return this.findOrFail(id);
   }
 
@@ -344,37 +427,50 @@ export class LecturesService {
   }
 
   /**
-   * Publishing is the one transition with a precondition: a lecture is a
-   * presentation, so without one there is nothing to publish. The video is
-   * optional and stays optional.
+   * Publishing is the one transition with a precondition: the lecture is the
+   * talk, so without the video there is nothing to publish.
+   *
+   * It used to be the deck. That was backwards — slides are a handout somebody
+   * may or may not want to give out, and a lecture that is only slides is a
+   * file, not a lecture. They stay optional, and so does the tile. Lectures
+   * published before this rule keep their place in the bank: the rule is for
+   * publishing from now on, not a reason to take down what people are already
+   * reading. See EYE-26.
    */
   async publish(id: string, editor: User): Promise<Lecture> {
     const lecture = await this.findOrFail(id);
     this.assertMayEdit(lecture, editor);
 
+    const video = lecture.assets?.find(
+      (asset) => asset.kind === LectureAssetKind.VIDEO && asset.uploadedAt !== null,
+    );
+    if (!video) {
+      throw new ConflictException(
+        'Upload the video before publishing — it is the lecture.',
+      );
+    }
+
     const presentation = lecture.assets?.find(
       (asset) =>
         asset.kind === LectureAssetKind.PRESENTATION && asset.uploadedAt !== null,
     );
-    if (!presentation) {
-      throw new ConflictException(
-        'Upload the presentation before publishing — it is what learners read.',
-      );
-    }
-    if (presentation.conversionStatus === AssetConversionStatus.PENDING) {
+    // Only if there is one: a deck that is mid-conversion would publish as a
+    // slides tab that cannot open, which is worse than no slides tab.
+    if (presentation?.conversionStatus === AssetConversionStatus.PENDING) {
       throw new ConflictException(
         'The deck is still being turned into a PDF. Try again in a moment.',
       );
     }
-    if (presentation.conversionStatus === AssetConversionStatus.FAILED) {
+    if (presentation?.conversionStatus === AssetConversionStatus.FAILED) {
       throw new ConflictException(
-        'The deck could not be turned into a PDF, so there is nothing for learners to read yet.',
+        'The deck could not be turned into a PDF. Fix it or remove it, then publish.',
       );
     }
 
     lecture.status = LectureStatus.PUBLISHED;
     lecture.publishedAt = lecture.publishedAt ?? new Date();
     await this.lectures.save(lecture);
+    this.search.reindexInBackground(id);
     return this.findOrFail(id);
   }
 
@@ -384,6 +480,9 @@ export class LecturesService {
 
     lecture.status = LectureStatus.DRAFT;
     await this.lectures.save(lecture);
+    // Which clears its passages: a lecture taken out of the bank must stop
+    // being findable, not merely stop being listed.
+    this.search.reindexInBackground(id);
     return this.findOrFail(id);
   }
 
@@ -521,6 +620,15 @@ export class LecturesService {
       await this.convert(asset);
     }
 
+    // A new deck or a new transcript is new text to search. The tile and the
+    // video have nothing to say, so they are not worth an embedding bill.
+    if (
+      asset.kind === LectureAssetKind.PRESENTATION ||
+      asset.kind === LectureAssetKind.TRANSCRIPT
+    ) {
+      this.search.reindexInBackground(id);
+    }
+
     return this.findOrFail(id);
   }
 
@@ -597,9 +705,9 @@ export class LecturesService {
     const lecture = await this.findOrFail(id);
     this.assertMayEdit(lecture, editor);
 
-    if (kind === LectureAssetKind.PRESENTATION && lecture.status === LectureStatus.PUBLISHED) {
+    if (kind === LectureAssetKind.VIDEO && lecture.status === LectureStatus.PUBLISHED) {
       throw new ConflictException(
-        'A published lecture needs its presentation. Unpublish it first, or replace the file instead.',
+        'A published lecture needs its video. Unpublish it first, or replace the file instead.',
       );
     }
 
@@ -671,6 +779,7 @@ export class LecturesService {
     id: string,
     kind: LectureAssetKind,
     viewer: User,
+    original = false,
   ): Promise<{
     stream: Readable;
     size: number;
@@ -683,6 +792,29 @@ export class LecturesService {
       (candidate) => candidate.kind === kind && candidate.uploadedAt !== null,
     );
     if (!asset) throw new NotFoundException('This lecture has no such file');
+
+    /**
+     * The deck as it was uploaded, for anyone who can read the lecture.
+     *
+     * Not an author's privilege any more: a teacher who finds a good deck
+     * wants to open it in PowerPoint and present it to their own residents,
+     * with their own edits, and that is most of the point of a lecture bank.
+     * See EYE-35. The video is deliberately not reachable this way.
+     */
+    if (original) {
+      if (kind === LectureAssetKind.VIDEO) {
+        throw new ForbiddenException('The video is for watching here.');
+      }
+      const { stream, size, contentType } = await this.storage.readStream(
+        asset.objectKey,
+      );
+      return {
+        stream,
+        size,
+        contentType: contentType ?? asset.contentType,
+        filename: asset.fileName,
+      };
+    }
 
     if (!asset.isReadable) {
       throw new ConflictException(

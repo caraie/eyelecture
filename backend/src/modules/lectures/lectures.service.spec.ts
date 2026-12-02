@@ -19,6 +19,7 @@ import { LectureAssetKind } from './enums/lecture-asset-kind.enum';
 import { LectureStatus } from './enums/lecture-status.enum';
 import { LectureVisibility } from './enums/lecture-visibility.enum';
 import { StorageService } from '../storage/storage.service';
+import { SearchService } from './search.service';
 import { ConverterService } from '../storage/converter.service';
 import { ConfigService } from '@nestjs/config';
 import { AssetConversionStatus } from './enums/asset-conversion-status.enum';
@@ -169,6 +170,15 @@ describe('LecturesService', () => {
         { provide: getRepositoryToken(User), useValue: users },
         { provide: StorageService, useValue: storage },
         { provide: ConverterService, useValue: converter },
+        // Indexing is fire-and-forget bookkeeping; nothing here asserts on it,
+        // and a real one would want a database and an API key.
+        {
+          provide: SearchService,
+          useValue: {
+            search: jest.fn().mockResolvedValue(null),
+            reindexInBackground: jest.fn(),
+          },
+        },
         {
           provide: ConfigService,
           useValue: { get: jest.fn().mockReturnValue('test-bucket') },
@@ -525,19 +535,66 @@ describe('LecturesService', () => {
     });
   });
 
+  /**
+   * The lecture is the talk, so the video is what publishing requires and the
+   * deck is optional. It used to be the other way round. See EYE-26.
+   */
   describe('publish', () => {
-    it('refuses without a presentation', async () => {
+    const video = (overrides: Partial<LectureAsset> = {}) =>
+      makeAsset({
+        id: 'asset-video',
+        kind: LectureAssetKind.VIDEO,
+        objectKey: 'lectures/lec-1/video/abc.mp4',
+        fileName: 'talk.mp4',
+        contentType: 'video/mp4',
+        ...overrides,
+      });
+
+    it('refuses without a video', async () => {
       lectures.findOne.mockResolvedValue(makeLecture({ assets: [] }));
 
       await expect(service.publish('lec-1', makeUser())).rejects.toThrow(
-        /presentation/,
+        /video/,
       );
     });
 
-    it('refuses while the deck is still being converted', async () => {
+    it('refuses a lecture that is only slides', async () => {
+      lectures.findOne.mockResolvedValue(
+        makeLecture({ assets: [makeAsset()] }),
+      );
+
+      await expect(service.publish('lec-1', makeUser())).rejects.toThrow(
+        ConflictException,
+      );
+    });
+
+    it('refuses when the video was never confirmed', async () => {
+      lectures.findOne.mockResolvedValue(
+        makeLecture({ assets: [video({ uploadedAt: null })] }),
+      );
+
+      await expect(service.publish('lec-1', makeUser())).rejects.toThrow(
+        ConflictException,
+      );
+    });
+
+    it('publishes a video on its own, with no slides at all', async () => {
+      lectures.findOne.mockResolvedValue(
+        makeLecture({ assets: [video()] }),
+      );
+
+      await service.publish('lec-1', makeUser());
+
+      expect(lectures.save).toHaveBeenCalledWith(
+        expect.objectContaining({ status: LectureStatus.PUBLISHED }),
+      );
+    });
+
+    it('refuses while a deck that is there is still being converted', async () => {
       lectures.findOne.mockResolvedValue(
         makeLecture({
           assets: [
+            video(),
             makeAsset({ conversionStatus: AssetConversionStatus.PENDING }),
           ],
         }),
@@ -548,37 +605,18 @@ describe('LecturesService', () => {
       );
     });
 
-    it('refuses when the deck could not be converted', async () => {
+    it('refuses when a deck that is there could not be converted', async () => {
       lectures.findOne.mockResolvedValue(
         makeLecture({
-          assets: [makeAsset({ conversionStatus: AssetConversionStatus.FAILED })],
+          assets: [
+            video(),
+            makeAsset({ conversionStatus: AssetConversionStatus.FAILED }),
+          ],
         }),
       );
 
       await expect(service.publish('lec-1', makeUser())).rejects.toThrow(
-        /nothing for learners to read/,
-      );
-    });
-
-    it('refuses when the presentation was never confirmed', async () => {
-      lectures.findOne.mockResolvedValue(
-        makeLecture({ assets: [makeAsset({ uploadedAt: null })] }),
-      );
-
-      await expect(service.publish('lec-1', makeUser())).rejects.toThrow(
-        ConflictException,
-      );
-    });
-
-    it('publishes once the presentation is there', async () => {
-      lectures.findOne.mockResolvedValue(
-        makeLecture({ assets: [makeAsset()] }),
-      );
-
-      await service.publish('lec-1', makeUser());
-
-      expect(lectures.save).toHaveBeenCalledWith(
-        expect.objectContaining({ status: LectureStatus.PUBLISHED }),
+        /Fix it or remove it/,
       );
     });
   });
@@ -642,14 +680,31 @@ describe('LecturesService', () => {
   });
 
   describe('removeAsset', () => {
-    it('refuses to strip a published lecture of its presentation', async () => {
+    // The video, not the deck: a published lecture without its video is a
+    // lecture nobody can watch, while one without slides is just a lecture
+    // with no handout. See EYE-26.
+    it('refuses to strip a published lecture of its video', async () => {
       lectures.findOne.mockResolvedValue(
-        makeLecture({ status: LectureStatus.PUBLISHED, assets: [makeAsset()] }),
+        makeLecture({
+          status: LectureStatus.PUBLISHED,
+          assets: [makeAsset({ kind: LectureAssetKind.VIDEO })],
+        }),
       );
 
       await expect(
-        service.removeAsset('lec-1', LectureAssetKind.PRESENTATION, makeUser()),
+        service.removeAsset('lec-1', LectureAssetKind.VIDEO, makeUser()),
       ).rejects.toThrow(ConflictException);
+    });
+
+    it('lets the slides go from a published lecture', async () => {
+      lectures.findOne.mockResolvedValue(
+        makeLecture({ status: LectureStatus.PUBLISHED, assets: [makeAsset()] }),
+      );
+      assets.findOne.mockResolvedValue(makeAsset({ objectKey: 'k' }));
+
+      await expect(
+        service.removeAsset('lec-1', LectureAssetKind.PRESENTATION, makeUser()),
+      ).resolves.toBeDefined();
     });
 
     it('deletes the object before the row', async () => {

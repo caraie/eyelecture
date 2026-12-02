@@ -51,14 +51,23 @@ export class LecturesController {
   @ApiOperation({ summary: 'Published lectures, filtered by shelf' })
   @ApiQuery({ name: 'subsectionId', required: false })
   @ApiQuery({ name: 'sectionId', required: false })
+  @ApiQuery({
+    name: 'q',
+    required: false,
+    description:
+      'A question in words. Ranked by what the lectures are about, not by ' +
+      'which of them happen to contain the words. See EYE-32.',
+  })
   async findAll(
     @CurrentUser() user: User,
     @Query('subsectionId') subsectionId?: string,
     @Query('sectionId') sectionId?: string,
+    @Query('q') q?: string,
   ): Promise<LectureResponseDto[]> {
     const lectures = await this.lectures.findPublished(user, {
       subsectionId,
       sectionId,
+      q,
     });
     return lectures.map(LectureResponseDto.from);
   }
@@ -206,19 +215,26 @@ export class LecturesController {
       'Same access rules as the link above. This exists because a browser ' +
       'that cannot reach Cloud Storage can still reach us — see EYE-24.',
   })
+  @ApiQuery({
+    name: 'download',
+    required: false,
+    description: 'Send it as a file to save, as uploaded. Not for the video.',
+  })
   async fileContent(
     @Param('id', ParseUUIDPipe) id: string,
     @Param('kind', new ParseEnumPipe(LectureAssetKind)) kind: LectureAssetKind,
     @CurrentUser() user: User,
     @Res() response: Response,
+    @Query('download') download?: string,
   ): Promise<void> {
-    const file = await this.lectures.fileContent(id, kind, user);
+    const asFile = download === '1' || download === 'true';
+    const file = await this.lectures.fileContent(id, kind, user, asFile);
 
     response.setHeader('Content-Type', file.contentType);
     response.setHeader('Content-Length', String(file.size));
     response.setHeader(
       'Content-Disposition',
-      `inline; filename="${file.filename.replace(/"/g, '')}"`,
+      `${asFile ? 'attachment' : 'inline'}; filename="${file.filename.replace(/"/g, '')}"`,
     );
 
     // The status line is already out by the time the store can fail, so a

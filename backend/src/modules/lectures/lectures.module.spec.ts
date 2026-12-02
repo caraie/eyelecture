@@ -1,3 +1,4 @@
+import { Global, Module } from '@nestjs/common';
 import { Test, TestingModuleBuilder } from '@nestjs/testing';
 import { ConfigModule } from '@nestjs/config';
 import { getRepositoryToken } from '@nestjs/typeorm';
@@ -16,9 +17,25 @@ import { QuizQuestion } from './entities/quiz-question.entity';
 import { QuizOption } from './entities/quiz-option.entity';
 import { QuizAttempt } from './entities/quiz-attempt.entity';
 import { QuizAttemptAnswer } from './entities/quiz-attempt-answer.entity';
+import { LecturePassage } from './entities/lecture-passage.entity';
+import { SearchService } from './search.service';
 import { Subsection } from '../lecture-bank/entities/subsection.entity';
 import { User } from '../users/entities/user.entity';
 import { configuration } from '../../config/configuration';
+
+/**
+ * TypeORM's DataSource, which SearchService injects directly because it writes
+ * vectors through raw SQL. In the running app it comes from the global
+ * TypeOrmModule; here it has to come from somewhere, and a global stub module
+ * is the only way a provider in the test file is visible inside the module
+ * under test.
+ */
+@Global()
+@Module({
+  providers: [{ provide: DataSource, useValue: {} }],
+  exports: [DataSource],
+})
+class StubDataSourceModule {}
 
 const ENTITIES = [
   Lecture,
@@ -29,6 +46,7 @@ const ENTITIES = [
   QuizOption,
   QuizAttempt,
   QuizAttemptAnswer,
+  LecturePassage,
   Subsection,
   User,
 ];
@@ -59,6 +77,7 @@ describe('LecturesModule', () => {
           ignoreEnvFile: true,
           isGlobal: true,
         }),
+        StubDataSourceModule,
         LecturesModule,
       ],
     });
@@ -68,7 +87,6 @@ describe('LecturesModule', () => {
         .overrideProvider(getRepositoryToken(entity))
         .useValue({} as Partial<Repository<ObjectLiteral>>);
     }
-    builder.overrideProvider(DataSource).useValue({});
 
     moduleRef = await builder.compile();
   });
@@ -83,6 +101,7 @@ describe('LecturesModule', () => {
     ['quiz attempts', QuizAttemptsService],
     ['lecture progress', LectureProgressService],
     ['co-authors', CoAuthorsService],
+    ['search', SearchService],
   ])('resolves the %s service', (_name, token) => {
     expect(moduleRef.get(token)).toBeDefined();
   });

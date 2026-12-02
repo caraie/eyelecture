@@ -16,37 +16,80 @@
       </a>
     }
 
-    <h1 class="el-headline">{{ lecture.title }}</h1>
+    <div class="title-row">
+      <h1 class="el-headline">{{ lecture.title }}</h1>
 
-    <p class="by">
-      @if (lecture.authorName) {
-        {{ lecture.authorName }}
-      } @else {
-        <span class="muted">Author removed</span>
-      }
-      @if (lecture.institutionName) {
-        · {{ lecture.institutionName }}
-      }
-      @if (lecture.status === 'draft') {
-        <span class="draft">Draft</span>
-      }
-    </p>
+      <!-- Not full screen: the tabs and the transcript stay, the navigation
+           goes. See EYE-38. -->
+      <button
+        mat-stroked-button
+        type="button"
+        class="wide"
+        [attr.aria-pressed]="viewMode.wide()"
+        (click)="viewMode.toggle()"
+      >
+        <mat-icon>{{ viewMode.wide() ? 'close_fullscreen' : 'open_in_full' }}</mat-icon>
+        {{ viewMode.wide() ? 'Normal width' : 'Wide' }}
+      </button>
+    </div>
 
-    @if (credited().length) {
-      <p class="with">
-        with
-        @for (person of credited(); track person.id; let last = $last) {
-          <span class="person">{{ person.name }}</span>{{ last ? '' : ', ' }}
+    <!-- One quiet line, opened by whoever wants it. See EYE-37. -->
+    <div class="about">
+      <button
+        type="button"
+        class="about-line"
+        [attr.aria-expanded]="detailsOpen()"
+        (click)="detailsOpen.set(!detailsOpen())"
+      >
+        <mat-icon class="chev">
+          {{ detailsOpen() ? 'expand_less' : 'expand_more' }}
+        </mat-icon>
+        <span class="who">
+          @if (lecture.authorName) {
+            {{ lecture.authorName }}
+          } @else {
+            <span class="muted">No author named</span>
+          }
+        </span>
+        @if (lecture.status === 'draft') {
+          <span class="el-badge el-badge-neutral">Draft</span>
         }
-      </p>
-    }
+      </button>
+
+      @if (detailsOpen()) {
+        <dl class="about-more">
+          <dt>Author</dt>
+          <dd>{{ lecture.authorName || 'Not named' }}</dd>
+
+          @if (credited().length) {
+            <dt>Co-authors</dt>
+            <dd>
+              @for (person of credited(); track person.id; let last = $last) {
+                {{ person.name }}{{ last ? '' : ', ' }}
+              }
+            </dd>
+          }
+
+          @if (lecture.institutionName) {
+            <dt>Institution</dt>
+            <dd>{{ lecture.institutionName }}</dd>
+          }
+
+          <dt>Published</dt>
+          <dd>
+            @if (lecture.publishedAt) {
+              {{ lecture.publishedAt | date: 'longDate' }}
+            } @else {
+              Not published yet
+            }
+          </dd>
+        </dl>
+      }
+    </div>
 
     <div class="doing">
       @if (canEdit()) {
-        <a
-          mat-stroked-button
-          [routerLink]="['/app/lectures/edit', lecture.id]"
-        >
+        <a mat-stroked-button [routerLink]="['/app/lectures/edit', lecture.id]">
           <mat-icon>edit</mat-icon>
           Edit
         </a>
@@ -77,41 +120,51 @@
         </span>
       }
     </div>
+  </header>
 
-    @if (lecture.keywords.length > 0) {
-      <ul class="tags">
-        @for (word of lecture.keywords; track word) {
-          <li>{{ word }}</li>
+  <!-- With no video there is no Video tab to hold the overview, and the
+       objectives would have nowhere to be. They go above the tabs instead,
+       which is where the overview puts them anyway. -->
+  @if (!hasVideo() && lecture.objectives.length) {
+    <section class="el-card no-video">
+      <h2 class="el-title">What you will get out of it</h2>
+      <ul class="objectives">
+        @for (line of lecture.objectives; track $index) {
+          <li>{{ line }}</li>
         }
       </ul>
-    }
-  </header>
+    </section>
+  }
 
   <mat-tab-group
     animationDuration="0ms"
     (selectedTabChange)="onTabChange($event.tab.textLabel)"
   >
-    <mat-tab label="Slides">
-      @if (slidesUrl(); as url) {
-        <el-slide-viewer [src]="url" />
-      } @else {
-        <div class="state"><mat-spinner diameter="24" /></div>
-      }
-    </mat-tab>
-
     @if (hasVideo()) {
       <mat-tab label="Video">
-        <!-- matTabContent means this runs when the tab is opened, not on page
-             load — which is what keeps a signed link from being minted for a
-             video nobody watches. Opening the tab is deliberate enough. -->
-        <ng-template matTabContent>
-          <!-- Fixed 16:9 box, so the spinner, the player and an error all
-               occupy exactly the same space and nothing reflows underneath. -->
-          <div class="video-frame">
+        <!-- What the lecture is on the left, the lecture itself on the right.
+             The first question somebody has is whether this is the one they
+             want, and that is answered before anybody presses play. EYE-36. -->
+        <div class="overview">
+          <div class="about-col">
+            @if (lecture.objectives.length) {
+              <h2 class="el-title">What you will get out of it</h2>
+              <ul class="objectives">
+                @for (line of lecture.objectives; track $index) {
+                  <li>{{ line }}</li>
+                }
+              </ul>
+            } @else {
+              <p class="muted">No objectives were written for this lecture.</p>
+            }
+          </div>
+
+          <!-- Fixed 16:9, so the spinner, the player and an error all occupy
+               exactly the same space and nothing moves when play is pressed. -->
+          <div class="video-frame" #videoFrame>
             @if (videoUrl(); as url) {
-              <!-- preload="none" fetches nothing until play is pressed: the
-                   player is here to be pressed, not to start downloading a
-                   lecture-length video on the chance somebody wants it. -->
+              <!-- preload="none": the player is here to be pressed, not to
+                   start downloading a lecture-length video on the chance. -->
               <video
                 #player
                 class="video"
@@ -121,11 +174,13 @@
                 [src]="url"
                 (play)="videoPaused.set(false)"
                 (pause)="videoPaused.set(true)"
+                (timeupdate)="at.set(player.currentTime)"
               ></video>
 
-              <!-- The native play control sits in the corner at 12px. This is
-                   the one people actually aim at, in our own colours. It is
-                   clear of the controls bar, so it never covers the scrubber. -->
+              @if (cues().length && captionsOn()) {
+                <p class="caption">{{ spokenNow() }}</p>
+              }
+
               @if (videoPaused()) {
                 <button
                   type="button"
@@ -142,16 +197,66 @@
               <mat-spinner diameter="28" />
             }
           </div>
+
+          <div class="v-tools">
+            @if (cues().length) {
+              <button
+                mat-stroked-button
+                type="button"
+                [class.on]="captionsOn()"
+                (click)="captionsOn.set(!captionsOn())"
+              >
+                <mat-icon>closed_caption</mat-icon>
+                {{ captionsOn() ? 'Captions on' : 'Captions off' }}
+              </button>
+            }
+            <button mat-stroked-button type="button" (click)="goFullscreen()">
+              <mat-icon>fullscreen</mat-icon>
+              Full screen
+            </button>
+          </div>
+        </div>
+      </mat-tab>
+    }
+
+    @if (hasSlides()) {
+      <mat-tab label="Slides">
+        <ng-template matTabContent>
+          <div class="slides-tools">
+            <!-- The deck as it was uploaded, so a teacher can edit it and
+                 present it to their own residents. See EYE-35. -->
+            <button mat-stroked-button type="button" (click)="downloadSlides()">
+              <mat-icon>download</mat-icon>
+              Download the slides
+            </button>
+          </div>
+
+          @if (slidesUrl(); as url) {
+            <el-slide-viewer [src]="url" />
+          } @else {
+            <div class="state"><mat-spinner diameter="24" /></div>
+          }
         </ng-template>
       </mat-tab>
     }
 
-    @if (lecture.objectives) {
-      <mat-tab label="Objectives">
-        <!-- The author's rich text. Angular escapes it, so what shows is the
-             text they wrote; rendering it as markup would be an injection hole
-             for a field any author can fill. -->
-        <div class="objectives">{{ lecture.objectives }}</div>
+    @if (hasTranscript()) {
+      <mat-tab label="Transcript">
+        <ng-template matTabContent>
+          @if (transcriptError(); as message) {
+            <p class="v-msg">{{ message }}</p>
+          } @else if (cues().length) {
+            <el-transcript-panel
+              [cues]="cues()"
+              [at]="at()"
+              [canDownload]="true"
+              (seek)="seekTo($event)"
+              (download)="downloadTranscript()"
+            />
+          } @else {
+            <div class="state"><mat-spinner diameter="24" /></div>
+          }
+        </ng-template>
       </mat-tab>
     }
   </mat-tab-group>

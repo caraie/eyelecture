@@ -305,3 +305,45 @@
     mat-icon { font-size: 15px; width: 15px; height: 15px; }
   }
 }
+
+/* ---- Search ----
+   One row that reads as a single control, so the button does not look like a
+   separate thing you might or might not need to press. */
+.search {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-4);
+  padding: 4px 4px 4px var(--sp-3);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-surface);
+
+  &:focus-within {
+    border-color: var(--md-sys-color-primary);
+  }
+
+  .s-icon {
+    flex: none;
+    color: var(--md-sys-color-on-surface-muted);
+  }
+}
+
+.s-input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+
+  &:focus {
+    outline: none;
+  }
+
+  /* The browser's own clear cross sits next to ours and does half the job. */
+  &::-webkit-search-cancel-button {
+    display: none;
+  }
+}

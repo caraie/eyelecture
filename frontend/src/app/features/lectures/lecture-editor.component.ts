@@ -7,7 +7,6 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { LecturesService } from '../../core/services/lectures.service';
 import { LectureBankService } from '../../core/services/lecture-bank.service';
 import { NotificationService } from '../../core/services/notification.service';
@@ -41,7 +40,6 @@ import { CoAuthorsComponent } from './co-authors.component';
     MatSelectModule,
     MatProgressSpinnerModule,
     MatProgressBarModule,
-    MatSlideToggleModule,
     QuizEditorComponent,
     CoAuthorsComponent,
   ],
@@ -56,8 +54,19 @@ export class LectureEditorComponent {
   private readonly notify = inject(NotificationService);
 
   readonly rules = ASSET_RULES;
-  /** Typed here rather than inline in the template, where it would be string[]. */
-  readonly kinds: LectureAssetKind[] = ['presentation', 'video', 'tile'];
+  /**
+   * Typed here rather than inline in the template, where it would be string[].
+   *
+   * The video is first because it is the lecture: the order of the slots is
+   * the clearest statement this form makes about what matters, and it used to
+   * say the deck. See EYE-26.
+   */
+  readonly kinds: LectureAssetKind[] = [
+    'video',
+    'presentation',
+    'transcript',
+    'tile',
+  ];
 
   readonly loading = signal(true);
   readonly saving = signal(false);
@@ -66,10 +75,10 @@ export class LectureEditorComponent {
 
   /** The form's own copy, so a failed save does not half-update the screen. */
   readonly title = signal('');
-  readonly objectives = signal('');
-  readonly keywords = signal('');
+  /** One objective per entry. An empty one is a line being written. */
+  readonly objectives = signal<string[]>([]);
+  readonly authorName = signal('');
   readonly subsectionId = signal('');
-  readonly openToAll = signal(true);
 
   /** Upload in flight: which file, and how far along. */
   readonly uploading = signal<LectureAssetKind | null>(null);
@@ -78,8 +87,8 @@ export class LectureEditorComponent {
   readonly converting = signal(false);
 
   readonly isPublished = computed(() => this.lecture()?.status === 'published');
-  readonly hasPresentation = computed(() =>
-    (this.lecture()?.assets ?? []).some((a) => a.kind === 'presentation'),
+  readonly hasVideo = computed(() =>
+    (this.lecture()?.assets ?? []).some((a) => a.kind === 'video'),
   );
 
   constructor() {
@@ -109,10 +118,47 @@ export class LectureEditorComponent {
   private apply(lecture: Lecture): void {
     this.lecture.set(lecture);
     this.title.set(lecture.title);
-    this.objectives.set(lecture.objectives ?? '');
-    this.keywords.set(lecture.keywords.join(', '));
+    // One empty line when there are none, so the author has something to type
+    // in rather than a button to press before they can start.
+    this.objectives.set(
+      lecture.objectives.length ? [...lecture.objectives] : [''],
+    );
+    this.authorName.set(lecture.authorName ?? '');
     this.subsectionId.set(lecture.subsectionId);
-    this.openToAll.set(lecture.visibility === 'all_institutions');
+  }
+
+  // --- Objectives -------------------------------------------------------------
+
+  setObjective(index: number, text: string): void {
+    this.objectives.update((lines) =>
+      lines.map((line, at) => (at === index ? text : line)),
+    );
+  }
+
+  /** Enter at the end of a line starts the next one, where the caret goes. */
+  addObjective(after?: number): void {
+    this.objectives.update((lines) => {
+      const at = after === undefined ? lines.length : after + 1;
+      return [...lines.slice(0, at), '', ...lines.slice(at)];
+    });
+  }
+
+  removeObjective(index: number): void {
+    this.objectives.update((lines) => {
+      const left = lines.filter((_, at) => at !== index);
+      // Never nothing: an empty list leaves the author with no line to type in.
+      return left.length ? left : [''];
+    });
+  }
+
+  moveObjective(index: number, by: number): void {
+    const to = index + by;
+    this.objectives.update((lines) => {
+      if (to < 0 || to >= lines.length) return lines;
+      const moved = [...lines];
+      [moved[index], moved[to]] = [moved[to], moved[index]];
+      return moved;
+    });
   }
 
   assetOf(kind: LectureAssetKind) {
@@ -127,13 +173,11 @@ export class LectureEditorComponent {
     this.api
       .update(lecture.id, {
         title: this.title().trim(),
-        objectives: this.objectives().trim() || null,
-        keywords: this.keywords()
-          .split(',')
-          .map((word) => word.trim())
-          .filter(Boolean),
+        // Blank lines are dropped rather than saved: an empty bullet is
+        // something the author was in the middle of.
+        objectives: this.objectives().map((line) => line.trim()).filter(Boolean),
+        authorName: this.authorName().trim() || null,
         subsectionId: this.subsectionId(),
-        visibility: this.openToAll() ? 'all_institutions' : 'own_institution',
       })
       .subscribe({
         next: (updated) => {

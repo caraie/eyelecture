@@ -110,9 +110,58 @@ async function convert({ bucket, sourceKey, targetKey }) {
   }
 }
 
+/**
+ * What a deck says, as text.
+ *
+ * Pulled out here rather than in the API because this is already the image
+ * that carries document tooling, and pdftotext is two megabytes next to
+ * LibreOffice's several hundred. The API has no business learning to read a
+ * PDF for the sake of one feature.
+ *
+ * A deck of images with no text layer comes back empty rather than failing:
+ * plenty of ophthalmology slides are photographs, and a lecture whose slides
+ * cannot be read is still a lecture with a title and a transcript.
+ */
+async function extractText({ bucket, sourceKey }) {
+  const work = await mkdtemp(join(tmpdir(), 'text-'));
+  try {
+    const source = join(work, 'in.pdf');
+    await storage.bucket(bucket).file(sourceKey).download({ destination: source });
+
+    // -layout keeps columns apart, so two columns of bullets do not come out
+    // interleaved line by line into nonsense.
+    const { stdout } = await run('pdftotext', ['-layout', '-q', source, '-'], {
+      timeout: CONVERT_TIMEOUT_MS,
+      maxBuffer: 20 * 1024 * 1024,
+    });
+
+    return { text: stdout ?? '' };
+  } finally {
+    await rm(work, { recursive: true, force: true });
+  }
+}
+
 const server = createServer(async (req, res) => {
   if (req.method === 'GET' && req.url === '/healthz') {
     return json(res, 200, { status: 'ok' });
+  }
+
+  if (req.method === 'POST' && req.url === '/text') {
+    try {
+      const { bucket, sourceKey } = await readBody(req);
+      if (!bucket || !sourceKey) {
+        return json(res, 400, { message: 'bucket and sourceKey are required' });
+      }
+      const result = await extractText({ bucket, sourceKey });
+      return json(res, 200, result);
+    } catch (error) {
+      console.error(
+        JSON.stringify({ message: 'text extraction failed', error: error.message }),
+      );
+      return json(res, error.status ?? 500, {
+        message: error.message ?? 'Could not read that PDF',
+      });
+    }
   }
 
   if (req.method !== 'POST' || req.url !== '/convert') {

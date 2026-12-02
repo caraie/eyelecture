@@ -111,6 +111,31 @@
         }
       </header>
 
+      <!-- A question, not a keyword. The server ranks by what the lectures
+           are about. See EYE-32. -->
+      <div class="search">
+        <mat-icon class="s-icon">search</mat-icon>
+        <input
+          class="s-input"
+          type="search"
+          placeholder="Ask for a subject — genetics of childhood glaucoma"
+          [value]="queryText()"
+          (input)="queryText.set($any($event.target).value)"
+          (keydown.enter)="search()"
+        />
+        @if (searching()) {
+          <button
+            mat-icon-button
+            type="button"
+            aria-label="Clear the search"
+            (click)="clearSearch()"
+          >
+            <mat-icon>close</mat-icon>
+          </button>
+        }
+        <button mat-flat-button type="button" (click)="search()">Search</button>
+      </div>
+
       @if (loadingLectures()) {
         <div class="state"><mat-spinner diameter="24" /></div>
       } @else if (lecturesError(); as problem) {
@@ -126,11 +151,18 @@
         </div>
       } @else if (lectures().length === 0) {
         <div class="el-card empty">
-          <mat-icon>video_library</mat-icon>
-          <p class="t">Nothing on this shelf yet</p>
-          <p class="s">
-            Published lectures filed here will appear in this list.
-          </p>
+          <mat-icon>{{ searching() ? 'search_off' : 'video_library' }}</mat-icon>
+          @if (searching()) {
+            <p class="t">Nothing here is about that</p>
+            <p class="s">
+              Try saying it another way, or clear the search to see the shelf.
+            </p>
+          } @else {
+            <p class="t">Nothing on this shelf yet</p>
+            <p class="s">
+              Published lectures filed here will appear in this list.
+            </p>
+          }
         </div>
       } @else {
         <ul class="lectures">

@@ -9,6 +9,10 @@ FROM node:22-bookworm-slim
 
 WORKDIR /app
 
+# poppler-utils is here for pdftotext, which is how the search index gets at
+# what a deck actually says. It is a couple of megabytes next to LibreOffice's
+# several hundred, and this is already the image that knows about documents.
+#
 # libreoffice-impress rather than libreoffice: the meta-package drags in Writer,
 # Calc, Base and Java for about twice the size, and all that is needed here is
 # the thing that opens a deck. The fonts matter — without them LibreOffice
@@ -20,6 +24,7 @@ RUN apt-get update \
     fonts-liberation \
     fonts-dejavu-core \
     fonts-noto-core \
+    poppler-utils \
     dumb-init \
   && rm -rf /var/lib/apt/lists/*
 

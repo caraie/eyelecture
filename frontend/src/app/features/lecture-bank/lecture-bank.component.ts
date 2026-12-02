@@ -75,6 +75,18 @@ export class LectureBankComponent {
   readonly loadingLectures = signal(true);
 
   /**
+   * What they typed, and what has actually been searched for.
+   *
+   * Two signals rather than one because a search costs an embedding call: it
+   * runs when they press Enter or the button, not on every keystroke. A
+   * debounce would be the other answer, and would still fire four times for
+   * one question. See EYE-32.
+   */
+  readonly queryText = signal('');
+  readonly query = signal('');
+  readonly searching = computed(() => this.query().trim().length > 0);
+
+  /**
    * The co-authors a card may name. Outstanding invitations are left out —
    * being written to is not the same as being credited.
    */
@@ -88,11 +100,21 @@ export class LectureBankComponent {
     // Runs once on open and again on every change of shelf.
     effect(() => {
       const current = this.filter();
-      this.loadLectures(current);
+      const query = this.query();
+      this.loadLectures(current, query);
     });
   }
 
-  private loadLectures(current: BankFilter): void {
+  search(): void {
+    this.query.set(this.queryText().trim());
+  }
+
+  clearSearch(): void {
+    this.queryText.set('');
+    this.query.set('');
+  }
+
+  private loadLectures(current: BankFilter, query = ''): void {
     this.loadingLectures.set(true);
     this.lecturesError.set(null);
     this.lectureApi
@@ -100,6 +122,7 @@ export class LectureBankComponent {
         sectionId: current.kind === 'section' ? current.sectionId : undefined,
         subsectionId:
           current.kind === 'subsection' ? current.subsectionId : undefined,
+        q: query || undefined,
       })
       .subscribe({
         next: (lectures) => {
@@ -141,7 +164,7 @@ export class LectureBankComponent {
   /** Both lists, for the retry buttons. */
   reload(): void {
     this.load();
-    this.loadLectures(this.filter());
+    this.loadLectures(this.filter(), this.query());
   }
 
   isExpanded(sectionId: string): boolean {

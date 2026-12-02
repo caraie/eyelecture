@@ -115,10 +115,10 @@
                 <button
                   mat-button
                   type="button"
-                  [disabled]="kind === 'presentation' && isPublished()"
+                  [disabled]="kind === 'video' && isPublished()"
                   [title]="
-                    kind === 'presentation' && isPublished()
-                      ? 'A published lecture needs its presentation'
+                    kind === 'video' && isPublished()
+                      ? 'A published lecture needs its video'
                       : ''
                   "
                   (click)="removeFile(kind)"
@@ -155,36 +155,67 @@
         </mat-select>
       </mat-form-field>
 
+      <!-- The name on the title slide. An administrator filing a colleague's
+           talk is a filing clerk, not its author. See EYE-29. -->
       <mat-form-field appearance="outline" subscriptSizing="dynamic">
-        <mat-label>Objectives</mat-label>
-        <textarea
-          matInput
-          rows="5"
-          placeholder="What a learner should be able to do after this lecture."
-          [value]="objectives()"
-          (input)="objectives.set($any($event.target).value)"
-        ></textarea>
-      </mat-form-field>
-
-      <mat-form-field appearance="outline" subscriptSizing="dynamic">
-        <mat-label>Keywords</mat-label>
+        <mat-label>Author</mat-label>
         <input
           matInput
-          placeholder="angle closure, gonioscopy, IOP"
-          [value]="keywords()"
-          (input)="keywords.set($any($event.target).value)"
+          placeholder="The name on the title slide"
+          [value]="authorName()"
+          (input)="authorName.set($any($event.target).value)"
         />
       </mat-form-field>
 
-      <mat-slide-toggle
-        [checked]="openToAll()"
-        (change)="openToAll.set($event.checked)"
-      >
-        Available to every institution
-      </mat-slide-toggle>
-      <p class="hint">
-        Turn this off to keep the lecture inside your own institution.
-      </p>
+      <div class="objectives">
+        <p class="o-label">Objectives</p>
+        <p class="hint">What a learner should be able to do afterwards.</p>
+
+        @for (line of objectives(); track $index; let i = $index) {
+          <div class="o-row">
+            <span class="o-dot"></span>
+            <input
+              class="o-input"
+              type="text"
+              placeholder="Recognise angle closure in clinic"
+              [value]="line"
+              (input)="setObjective(i, $any($event.target).value)"
+              (keydown.enter)="addObjective(i)"
+            />
+            <button
+              mat-icon-button
+              type="button"
+              aria-label="Move this objective up"
+              [disabled]="i === 0"
+              (click)="moveObjective(i, -1)"
+            >
+              <mat-icon>arrow_upward</mat-icon>
+            </button>
+            <button
+              mat-icon-button
+              type="button"
+              aria-label="Move this objective down"
+              [disabled]="i === objectives().length - 1"
+              (click)="moveObjective(i, 1)"
+            >
+              <mat-icon>arrow_downward</mat-icon>
+            </button>
+            <button
+              mat-icon-button
+              type="button"
+              aria-label="Remove this objective"
+              (click)="removeObjective(i)"
+            >
+              <mat-icon>close</mat-icon>
+            </button>
+          </div>
+        }
+
+        <button mat-button type="button" class="o-add" (click)="addObjective()">
+          <mat-icon>add</mat-icon>
+          Add an objective
+        </button>
+      </div>
 
       <div class="save-row">
         <button
@@ -229,17 +260,18 @@
       <div>
         <p class="p-title">Not visible to anyone yet</p>
         <p class="p-sub">
-          @if (hasPresentation()) {
+          @if (hasVideo()) {
             Publishing puts it on its shelf for learners.
           } @else {
-            Upload the presentation first — it is what learners read.
+            Upload the video first — it is the lecture. Slides and a tile are
+            optional.
           }
         </p>
       </div>
       <button
         mat-flat-button
         type="button"
-        [disabled]="!hasPresentation()"
+        [disabled]="!hasVideo()"
         (click)="publish()"
       >
         Publish

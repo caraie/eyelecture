@@ -1,4 +1,14 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { HttpClient } from '@angular/common/http';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
@@ -7,40 +17,51 @@ import { MatTabsModule } from '@angular/material/tabs';
 import { LecturesService } from '../../core/services/lectures.service';
 import { QuizAttemptsService } from '../../core/services/quiz-attempts.service';
 import { AuthService } from '../../core/services/auth.service';
+import { ViewModeService } from '../../core/services/view-mode.service';
 import { NotificationService } from '../../core/services/notification.service';
-import { Lecture } from '../../core/models/lecture.model';
+import { Lecture, LectureAssetKind } from '../../core/models/lecture.model';
 import { SlideViewerComponent } from './slide-viewer.component';
+import { TranscriptPanelComponent } from './transcript-panel.component';
+import { Cue, parseTranscript } from './transcript';
 
 /**
- * One lecture, as a learner reads it: the slides, and the video if there is
- * one.
+ * One lecture, as a learner meets it.
  *
- * Both files are fetched as short-lived signed links rather than as paths on
- * our own domain, which is what keeps them out of reach of anyone who copies a
- * URL out of the page. The link is asked for when the tab is opened, not on
- * page load, so opening a lecture to read the objectives does not mint a video
- * link nobody uses.
+ * The lecture is the talk, so the page opens on it: what the lecture will give
+ * you on the left, the player on the right, and nothing playing until somebody
+ * presses play. The slides are a handout and the transcript is the words —
+ * both worth a tab of their own, neither worth the first screen. See EYE-33
+ * and EYE-36.
+ *
+ * The slides and the transcript come from our own API; only the video is a
+ * signed link straight to storage, because hundreds of megabytes seeked back
+ * and forth is what object storage is for and what our server is not. That
+ * link is minted when the video is wanted, not on page load.
  */
 @Component({
   selector: 'el-lecture-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    DatePipe,
     RouterLink,
     MatIconModule,
     MatButtonModule,
     MatProgressSpinnerModule,
     MatTabsModule,
     SlideViewerComponent,
+    TranscriptPanelComponent,
   ],
   templateUrl: './lecture-detail.component.html',
   styleUrl: './lecture-detail.component.scss',
 })
 export class LectureDetailComponent {
   private readonly route = inject(ActivatedRoute);
+  private readonly http = inject(HttpClient);
   private readonly api = inject(LecturesService);
   private readonly attempts = inject(QuizAttemptsService);
   private readonly auth = inject(AuthService);
   private readonly notify = inject(NotificationService);
+  readonly viewMode = inject(ViewModeService);
 
   readonly loading = signal(true);
   readonly lecture = signal<Lecture | null>(null);
@@ -50,11 +71,34 @@ export class LectureDetailComponent {
   /** Drives the big play button. True until the video is actually running. */
   readonly videoPaused = signal(true);
   readonly completedAt = signal<string | null>(null);
+  readonly detailsOpen = signal(false);
 
-  readonly hasVideo = computed(() =>
-    (this.lecture()?.assets ?? []).some((asset) => asset.kind === 'video'),
-  );
+  /** Where the video is, in seconds. Drives the captions and the transcript. */
+  readonly at = signal(0);
+  readonly cues = signal<Cue[]>([]);
+  readonly captionsOn = signal(true);
+  readonly transcriptError = signal<string | null>(null);
+
+  readonly player = viewChild<ElementRef<HTMLVideoElement>>('player');
+  readonly videoFrame = viewChild<ElementRef<HTMLElement>>('videoFrame');
+
+  private has(kind: LectureAssetKind): boolean {
+    return (this.lecture()?.assets ?? []).some((asset) => asset.kind === kind);
+  }
+
+  readonly hasVideo = computed(() => this.has('video'));
+  readonly hasSlides = computed(() => this.has('presentation'));
+  readonly hasTranscript = computed(() => this.has('transcript'));
   readonly hasQuiz = computed(() => (this.lecture()?.questionCount ?? 0) > 0);
+
+  /** The line being spoken, for the caption strip over the player. */
+  readonly spokenNow = computed(() => {
+    const at = this.at();
+    // Only while it is actually being said: a caption that stays on screen
+    // through a pause in the talk is a caption that is lying.
+    const cue = this.cues().find((line) => at >= line.start && at <= line.end);
+    return cue?.text ?? '';
+  });
 
   /**
    * Whether to offer a way into the editor from here.
@@ -75,6 +119,7 @@ export class LectureDetailComponent {
       lecture.authorId === this.auth.user()?.id
     );
   });
+
   /**
    * Co-authors a reader should see. An outstanding invitation is left out:
    * being written to is not the same as being credited, and a learner has no
@@ -96,6 +141,12 @@ export class LectureDetailComponent {
         this.lecture.set(lecture);
         this.loading.set(false);
         this.openSlides();
+        // The page opens on the video, so its link is wanted straight away.
+        // Nothing is downloaded until play is pressed; the link alone is
+        // cheap, and waiting for a tab change to ask for it would put a
+        // spinner where the lecture is meant to be.
+        if (this.hasVideo()) this.openVideo();
+        if (this.hasTranscript()) this.loadTranscript();
         this.markStarted(id);
       },
       error: (error: unknown) => {
@@ -106,51 +157,15 @@ export class LectureDetailComponent {
   }
 
   /**
-   * No round trip to mint a link any more: the slides come from our own API,
-   * so the address is known without asking for it. Whether the lecture may be
-   * read is still decided by the server, on the request for the bytes. See
-   * EYE-24.
+   * No round trip to mint a link: the slides come from our own API, so the
+   * address is known without asking for it. Whether the lecture may be read is
+   * still decided by the server, on the request for the bytes. See EYE-24.
    */
   openSlides(): void {
     const lecture = this.lecture();
-    if (!lecture || this.slidesUrl()) return;
+    if (!lecture || this.slidesUrl() || !this.hasSlides()) return;
 
     this.slidesUrl.set(this.api.fileContentUrl(lecture.id, 'presentation'));
-  }
-
-  /**
-   * Opening it counts as starting it. Quiet on failure: a learner reading a
-   * lecture should not be interrupted because a progress note did not save.
-   */
-  private markStarted(lectureId: string): void {
-    this.attempts.markStarted(lectureId).subscribe({
-      next: (progress) => this.completedAt.set(progress.completedAt),
-      error: () => undefined,
-    });
-  }
-
-  /**
-   * Saying they are done. This is what makes a later quiz attempt a
-   * post-lecture one, which is why it is a deliberate click rather than
-   * something inferred from scrolling to the last slide.
-   */
-  markCompleted(): void {
-    const lecture = this.lecture();
-    if (!lecture || this.completed()) return;
-
-    this.attempts.markCompleted(lecture.id).subscribe({
-      next: (progress) => {
-        this.completedAt.set(progress.completedAt);
-        this.notify.success('Marked as read');
-      },
-      error: (error: unknown) =>
-        this.notify.showHttpError(error, 'Could not save that'),
-    });
-  }
-
-  /** Opening the Video tab is what mints its link — never page load. */
-  onTabChange(label: string): void {
-    if (label === 'Video') this.openVideo();
   }
 
   openVideo(): void {
@@ -168,5 +183,122 @@ export class LectureDetailComponent {
         );
       },
     });
+  }
+
+  /**
+   * The transcript is fetched as text and parsed here rather than handed to a
+   * `<track>` element. A track tag cannot carry our session, and the parsed
+   * lines are what the Transcript tab needs anyway — the captions come free
+   * from the same work. See EYE-34.
+   */
+  private loadTranscript(): void {
+    const lecture = this.lecture();
+    if (!lecture) return;
+
+    this.http
+      .get(this.api.fileContentUrl(lecture.id, 'transcript'), {
+        responseType: 'text',
+      })
+      .subscribe({
+        next: (text) => {
+          const cues = parseTranscript(text);
+          this.cues.set(cues);
+          if (!cues.length) {
+            this.transcriptError.set(
+              'The transcript could be downloaded but not read. It may not be a VTT or SRT file.',
+            );
+          }
+        },
+        error: (error: unknown) =>
+          this.transcriptError.set(
+            this.notify.fromHttpError(error, 'Could not open the transcript'),
+          ),
+      });
+  }
+
+  /** Clicking a line of the transcript moves the video to that moment. */
+  seekTo(seconds: number): void {
+    const player = this.player()?.nativeElement;
+    if (!player) return;
+
+    player.currentTime = seconds;
+    this.at.set(seconds);
+    void player.play();
+  }
+
+  goFullscreen(): void {
+    void this.videoFrame()?.nativeElement.requestFullscreen?.();
+  }
+
+  downloadSlides(): void {
+    const lecture = this.lecture();
+    if (lecture) this.save(this.api.fileDownloadUrl(lecture.id, 'presentation'));
+  }
+
+  downloadTranscript(): void {
+    const lecture = this.lecture();
+    if (lecture) this.save(this.api.fileDownloadUrl(lecture.id, 'transcript'));
+  }
+
+  /**
+   * Fetched with the session and handed to the browser as a blob.
+   *
+   * A plain link would not carry the token — the file comes from our own API
+   * now, which is the whole point of EYE-24 — so the bytes are fetched the
+   * same way every other request is and only then saved.
+   */
+  private save(url: string): void {
+    this.http.get(url, { responseType: 'blob', observe: 'response' }).subscribe({
+      next: (response) => {
+        const blob = response.body;
+        if (!blob) return;
+
+        const disposition = response.headers.get('Content-Disposition') ?? '';
+        const named = /filename="?([^"]+)"?/.exec(disposition);
+        const href = URL.createObjectURL(blob);
+
+        const link = document.createElement('a');
+        link.href = href;
+        link.download = named?.[1] ?? 'lecture';
+        link.click();
+        URL.revokeObjectURL(href);
+      },
+      error: (error: unknown) =>
+        this.notify.showHttpError(error, 'Could not download that'),
+    });
+  }
+
+  /**
+   * Opening it counts as starting it. Quiet on failure: a learner reading a
+   * lecture should not be interrupted because a progress note did not save.
+   */
+  private markStarted(lectureId: string): void {
+    this.attempts.markStarted(lectureId).subscribe({
+      next: (progress) => this.completedAt.set(progress.completedAt),
+      error: () => undefined,
+    });
+  }
+
+  /**
+   * Saying they are done. This is what makes a later quiz attempt a
+   * post-lecture one, which is why it is a deliberate click rather than
+   * something inferred from reaching the end of the video.
+   */
+  markCompleted(): void {
+    const lecture = this.lecture();
+    if (!lecture || this.completed()) return;
+
+    this.attempts.markCompleted(lecture.id).subscribe({
+      next: (progress) => {
+        this.completedAt.set(progress.completedAt);
+        this.notify.success('Marked as read');
+      },
+      error: (error: unknown) =>
+        this.notify.showHttpError(error, 'Could not save that'),
+    });
+  }
+
+  onTabChange(label: string): void {
+    if (label === 'Video') this.openVideo();
   }
 }

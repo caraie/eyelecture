@@ -8,6 +8,7 @@ import { QuizOption } from './entities/quiz-option.entity';
 import { QuizAttempt } from './entities/quiz-attempt.entity';
 import { QuizAttemptAnswer } from './entities/quiz-attempt-answer.entity';
 import { LectureCoAuthor } from './entities/lecture-co-author.entity';
+import { LecturePassage } from './entities/lecture-passage.entity';
 import { Subsection } from '../lecture-bank/entities/subsection.entity';
 import { User } from '../users/entities/user.entity';
 import { LecturesService } from './lectures.service';
@@ -19,6 +20,8 @@ import { QuizAttemptsController } from './quiz-attempts.controller';
 import { LectureProgressService } from './lecture-progress.service';
 import { CoAuthorsService } from './co-authors.service';
 import { CoAuthorsController } from './co-authors.controller';
+import { SearchService } from './search.service';
+import { EmbeddingsService } from './embeddings.service';
 import { StorageModule } from '../storage/storage.module';
 import { MailModule } from '../mail/mail.module';
 
@@ -33,6 +36,7 @@ import { MailModule } from '../mail/mail.module';
       QuizAttempt,
       QuizAttemptAnswer,
       LectureCoAuthor,
+      LecturePassage,
       Subsection,
       User,
     ]),
@@ -45,6 +49,8 @@ import { MailModule } from '../mail/mail.module';
     QuizAttemptsService,
     LectureProgressService,
     CoAuthorsService,
+    SearchService,
+    EmbeddingsService,
   ],
   controllers: [
     LecturesController,
@@ -57,6 +63,7 @@ import { MailModule } from '../mail/mail.module';
     QuizzesService,
     LectureProgressService,
     CoAuthorsService,
+    SearchService,
   ],
 })
 export class LecturesModule {}

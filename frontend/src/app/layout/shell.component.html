@@ -74,8 +74,10 @@
     }
   </header>
 
-  <div class="body" [class.no-nav]="locked()">
-    @if (!locked()) {
+  <!-- The navigation goes away in wide mode as well as while the account is
+       locked: different reasons, same result on screen. See EYE-38. -->
+  <div class="body" [class.no-nav]="locked() || viewMode.wide()">
+    @if (!locked() && !viewMode.wide()) {
       <!-- Backdrop only exists on narrow screens, where the nav is a drawer. -->
       @if (navOpen()) {
         <div class="scrim" (click)="closeNav()"></div>

@@ -26,11 +26,20 @@ export class LecturesService {
   private readonly http = inject(HttpClient);
   private readonly base = `${environment.apiUrl}/lectures`;
 
-  /** Published lectures, optionally narrowed to one shelf. */
-  list(filterBy: { sectionId?: string; subsectionId?: string } = {}): Observable<Lecture[]> {
+  /**
+   * Published lectures, optionally narrowed to one shelf or to a question.
+   *
+   * `q` is a phrase, not a word: the server ranks by what the lectures are
+   * about. A shelf filter still applies on top, so searching is a way of
+   * finding lectures you can see rather than a way around that. See EYE-32.
+   */
+  list(
+    filterBy: { sectionId?: string; subsectionId?: string; q?: string } = {},
+  ): Observable<Lecture[]> {
     const params: Record<string, string> = {};
     if (filterBy.subsectionId) params['subsectionId'] = filterBy.subsectionId;
     else if (filterBy.sectionId) params['sectionId'] = filterBy.sectionId;
+    if (filterBy.q?.trim()) params['q'] = filterBy.q.trim();
 
     return this.http.get<Lecture[]>(this.base, { params });
   }
@@ -47,9 +56,8 @@ export class LecturesService {
   create(payload: {
     subsectionId: string;
     title: string;
-    objectives?: string | null;
-    keywords?: string[];
-    visibility?: string;
+    objectives?: string[];
+    authorName?: string | null;
   }): Observable<Lecture> {
     return this.http.post<Lecture>(this.base, payload);
   }
@@ -59,9 +67,8 @@ export class LecturesService {
     payload: Partial<{
       subsectionId: string;
       title: string;
-      objectives: string | null;
-      keywords: string[];
-      visibility: string;
+      objectives: string[];
+      authorName: string | null;
       authorId: string;
     }>,
   ): Observable<Lecture> {
@@ -99,6 +106,15 @@ export class LecturesService {
    */
   fileContentUrl(id: string, kind: LectureAssetKind): string {
     return `${this.base}/${id}/files/${kind}/content`;
+  }
+
+  /**
+   * The same file as something to save rather than to read, and as uploaded:
+   * a deck comes back as the PowerPoint it was, not as the converted PDF, so
+   * a teacher can edit it and present it to their own residents. See EYE-35.
+   */
+  fileDownloadUrl(id: string, kind: LectureAssetKind): string {
+    return `${this.fileContentUrl(id, kind)}?download=1`;
   }
 
   /** The deck as it was uploaded, for whoever may edit the lecture. */

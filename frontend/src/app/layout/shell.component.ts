@@ -5,6 +5,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatDividerModule } from '@angular/material/divider';
 import { AuthService } from '../core/services/auth.service';
+import { ViewModeService } from '../core/services/view-mode.service';
 import { ThemeService } from '../core/services/theme.service';
 import { UsersService } from '../core/services/users.service';
 import { EyeLogoComponent } from '../shared/components/eye-logo.component';
@@ -40,6 +41,7 @@ export class ShellComponent {
   private readonly auth = inject(AuthService);
   private readonly users = inject(UsersService);
   readonly theme = inject(ThemeService);
+  readonly viewMode = inject(ViewModeService);
 
   readonly user = this.auth.user;
   /** Owned by UsersService so the validation queue can refresh it after a decision. */

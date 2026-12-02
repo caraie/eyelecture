@@ -193,3 +193,73 @@
 
   .del { color: var(--md-sys-color-error); }
 }
+
+/* ---- Objectives ----
+   A list that looks like a list while it is being written, so the author is
+   not guessing how it will come out. The bullet is ours rather than a real
+   <ul>, because each line is an input and a browser list would put its marker
+   somewhere else on every platform. See EYE-27. */
+.objectives {
+  margin-top: var(--sp-2);
+}
+
+.o-label {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.o-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-1);
+
+  .mat-mdc-icon-button {
+    flex: none;
+    width: 34px;
+    height: 34px;
+    padding: 5px;
+
+    .mat-icon {
+      font-size: 18px;
+      width: 18px;
+      height: 18px;
+    }
+  }
+}
+
+.o-dot {
+  flex: none;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--md-sys-color-outline);
+}
+
+.o-input {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 12px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-md);
+  background: var(--md-sys-color-surface);
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+
+  &:focus {
+    outline: none;
+    border-color: var(--md-sys-color-primary);
+    box-shadow: 0 0 0 1px var(--md-sys-color-primary);
+  }
+
+  &::placeholder {
+    color: var(--md-sys-color-on-surface-muted);
+  }
+}
+
+.o-add {
+  margin-top: var(--sp-1);
+}

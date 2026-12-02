@@ -43,17 +43,40 @@ export class Lecture {
   @Column({ length: 300 })
   title!: string;
 
-  /** Rich text from the editor, stored as HTML. Optional. */
-  @Column({ type: 'text', nullable: true })
-  objectives!: string | null;
+  /**
+   * What a learner should be able to do afterwards, one line each.
+   *
+   * A real array rather than one blob of text: objectives are a list in every
+   * lecture anybody writes, and when the column was free text each author
+   * invented their own dashes and the page showed whatever they typed. A
+   * `text[]` also survives an objective that contains a comma, which is why it
+   * is not the `simple-array` the keywords column uses. See EYE-27.
+   */
+  @Column({ type: 'text', array: true, default: () => "'{}'" })
+  objectives!: string[];
 
   /**
-   * Free tags for search. `simple-array` keeps them in one column: they are
-   * never queried on their own, and a join table for a handful of words per
-   * lecture is a table nobody would thank us for.
+   * Free tags, no longer asked for or shown.
+   *
+   * Keywords were a tax on the author paid in the hope that somebody later
+   * searched for exactly the word they guessed; search over the real content
+   * replaces them. The column stays so nothing already typed is thrown away.
+   * See EYE-28.
    */
   @Column({ type: 'simple-array', default: '' })
   keywords!: string[];
+
+  /**
+   * The name to credit, as it appears on the title slide.
+   *
+   * An administrator uploading a colleague's talk is a filing clerk, not the
+   * author, and `authorId` cannot say so: most of the people credited on these
+   * lectures have no account here and may never have one. So the credit is
+   * text, and `authorId` goes on meaning "whose lecture is this, for
+   * permissions", which is a different question. See EYE-29.
+   */
+  @Column({ type: 'varchar', length: 200, nullable: true })
+  authorName!: string | null;
 
   /**
    * Who wrote it — the name on the lecture. Nullable and ON DELETE SET NULL,
@@ -151,6 +174,14 @@ export class Lecture {
    * Null when the lecture has no tile.
    */
   tileUrl?: string | null;
+
+  /**
+   * When the search index was last rebuilt for this lecture. Null means it is
+   * not in the index — a draft, or a lecture indexed before there was a key to
+   * embed with. See EYE-32.
+   */
+  @Column({ type: 'timestamptz', nullable: true })
+  indexedAt!: Date | null;
 
   @CreateDateColumn({ type: 'timestamptz' })
   createdAt!: Date;

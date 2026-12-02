@@ -80,6 +80,47 @@ export class ConverterService {
   }
 
   /**
+   * What a PDF says, as text, for the search index.
+   *
+   * Returns an empty string rather than throwing when it cannot be read: a
+   * deck of photographs has no text layer, which is normal in ophthalmology,
+   * and a lecture whose slides cannot be read is still a lecture with a title
+   * and a transcript. Failing the whole indexing run over it would be worse
+   * than indexing less. See EYE-32.
+   */
+  async toText(bucket: string, sourceKey: string): Promise<string> {
+    if (!this.isAvailable) return '';
+
+    const url = `${this.baseUrl}/text`;
+    const headers: Record<string, string> = {
+      'content-type': 'application/json',
+    };
+
+    const token = await this.identityToken(this.baseUrl);
+    if (token) headers['authorization'] = `Bearer ${token}`;
+
+    try {
+      const response = await fetch(url, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ bucket, sourceKey }),
+      });
+      if (!response.ok) {
+        this.logger.warn(
+          `Could not read ${sourceKey}: the converter answered ${response.status}`,
+        );
+        return '';
+      }
+
+      const body = (await response.json()) as { text?: string };
+      return body.text ?? '';
+    } catch (error) {
+      this.logger.warn(`Could not read ${sourceKey}: ${String(error)}`);
+      return '';
+    }
+  }
+
+  /**
    * An ID token for the converter, from Cloud Run's metadata server.
    *
    * Absent off Google, where there is no metadata server — the request then

@@ -31,33 +31,83 @@
     margin-bottom: var(--sp-2);
   }
 
-  .by {
-    margin: 0;
-    font-size: 14px;
-    color: var(--md-sys-color-on-surface-variant);
+}
 
-    .muted {
-      font-style: italic;
-    }
+.title-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
 
-    .draft {
-      margin-left: var(--sp-2);
-      padding: 2px 8px;
-      border-radius: var(--md-sys-shape-corner-full);
-      background: var(--acc-amber-surface);
-      color: var(--acc-amber-on);
-      font-size: 12px;
-      font-weight: 600;
-    }
+  .el-headline {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .wide {
+    flex: none;
   }
 }
 
-.with {
-  margin: var(--sp-1) 0 0;
-  font-size: 13.5px;
-  color: var(--md-sys-color-on-surface-variant);
+/* ---- The details strip (EYE-37) ----
+   One line, because author and date matter and matter less than the lecture.
+   It opens where it stands, pushing the tabs down rather than floating over
+   them: a panel that covers what you were reading to tell you who wrote it
+   has the priorities backwards. */
+.about {
+  margin-top: var(--sp-1);
+}
 
-  .person { color: var(--md-sys-color-on-surface); }
+.about-line {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 4px 8px 4px 2px;
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-md);
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--md-sys-color-surface-container);
+  }
+
+  .chev {
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+  }
+
+  .who {
+    color: var(--md-sys-color-on-surface);
+  }
+
+  .muted {
+    color: var(--md-sys-color-on-surface-muted);
+    font-style: italic;
+  }
+}
+
+.about-more {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--sp-1) var(--sp-4);
+  margin: var(--sp-2) 0 0;
+  padding: var(--sp-4);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-lg);
+  background: var(--md-sys-color-surface);
+  font-size: 13.5px;
+
+  dt {
+    color: var(--md-sys-color-on-surface-muted);
+  }
+
+  dd {
+    margin: 0;
+  }
 }
 
 .doing {
@@ -84,26 +134,104 @@
   color: var(--md-sys-color-on-surface-variant);
 }
 
-.tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-2);
-  list-style: none;
-  margin: var(--sp-3) 0 0;
-  padding: 0;
-
-  li {
-    padding: 2px 10px;
-    border-radius: var(--md-sys-shape-corner-full);
-    background: var(--md-sys-color-surface-container-high);
-    font-size: 12.5px;
-    color: var(--md-sys-color-on-surface-variant);
-  }
-}
-
 el-slide-viewer {
   display: block;
   margin-top: var(--sp-4);
+}
+
+/* ---- The overview (EYE-36) ----
+   What the lecture gives you on the left, the lecture on the right. Below
+   900px the two stack: three columns on a phone is two unreadable ones. */
+.overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: var(--sp-5);
+  align-items: start;
+  margin-top: var(--sp-4);
+
+  .video-frame {
+    margin-top: 0;
+  }
+
+  .v-tools {
+    grid-column: 2;
+    display: flex;
+    gap: var(--sp-2);
+    flex-wrap: wrap;
+  }
+
+  @media (max-width: 900px) {
+    grid-template-columns: minmax(0, 1fr);
+
+    .v-tools {
+      grid-column: 1;
+    }
+  }
+}
+
+.about-col .el-title {
+  margin: 0 0 var(--sp-2);
+}
+
+.objectives {
+  margin: 0;
+  padding-left: 1.1em;
+  line-height: 1.7;
+  font-size: 14px;
+
+  li {
+    margin-bottom: var(--sp-1);
+  }
+}
+
+.muted {
+  color: var(--md-sys-color-on-surface-muted);
+  font-style: italic;
+  font-size: 14px;
+}
+
+.v-tools .on {
+  border-color: var(--md-sys-color-primary);
+  color: var(--md-sys-color-primary);
+}
+
+.no-video {
+  margin-bottom: var(--sp-4);
+
+  .el-title {
+    margin: 0 0 var(--sp-2);
+  }
+}
+
+.slides-tools {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--sp-4);
+}
+
+el-transcript-panel {
+  display: block;
+  margin-top: var(--sp-4);
+}
+
+/* The caption sits on the video, above the controls bar, and is readable over
+   whatever happens to be on screen behind it. */
+.caption {
+  position: absolute;
+  left: 50%;
+  bottom: 56px;
+  transform: translateX(-50%);
+  max-width: 86%;
+  margin: 0;
+  padding: 6px 14px;
+  border-radius: var(--md-sys-shape-corner-md);
+  background: rgb(0 0 0 / 72%);
+  color: #fff;
+  font-size: 15px;
+  line-height: 1.45;
+  text-align: center;
+  text-wrap: balance;
+  pointer-events: none;
 }
 
 /* The box is the fixed thing, not its contents. Spinner, player and error
@@ -181,14 +309,4 @@ el-slide-viewer {
   font-size: 14px;
   /* On the black frame, not on the page background. */
   color: #fff;
-}
-
-.objectives {
-  margin-top: var(--sp-4);
-  padding: var(--sp-5);
-  background: var(--md-sys-color-surface);
-  border: 1px solid var(--md-sys-color-outline-variant);
-  border-radius: var(--md-sys-shape-corner-lg);
-  line-height: 1.7;
-  white-space: pre-wrap;
 }

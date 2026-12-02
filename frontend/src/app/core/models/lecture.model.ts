@@ -4,8 +4,12 @@ export type LectureStatus = 'draft' | 'published';
 /** Who a published lecture is for. */
 export type LectureVisibility = 'all_institutions' | 'own_institution';
 
-/** The three files a lecture can carry, one of each at most. */
-export type LectureAssetKind = 'presentation' | 'video' | 'tile';
+/**
+ * The files a lecture can carry, one of each at most. The transcript is the
+ * spoken words with their timings — captions, jumping to a moment and reading
+ * the lecture instead of watching it all come from it.
+ */
+export type LectureAssetKind = 'presentation' | 'video' | 'tile' | 'transcript';
 
 /**
  * Whether the file had to be turned into something the viewer can read.
@@ -30,13 +34,14 @@ export interface Lecture {
   id: string;
   subsectionId: string;
   title: string;
-  objectives: string | null;
-  keywords: string[];
+  /** One line each. What a learner should be able to do afterwards. */
+  objectives: string[];
   status: LectureStatus;
   visibility: LectureVisibility;
   publishedAt: string | null;
+  /** Whose lecture it is for permissions. Not the credit — that is a name. */
   authorId: string | null;
-  /** Null when the author's account was deleted — the screen says so. */
+  /** The name on the title slide, typed in. Null when nobody typed one. */
   authorName: string | null;
   /** Who filed it, and only when that is somebody other than the author. */
   createdByName: string | null;
@@ -196,13 +201,13 @@ export const ASSET_RULES: Record<
       'application/vnd.openxmlformats-officedocument.presentationml.presentation,.pptx,' +
       'application/vnd.ms-powerpoint,.ppt,' +
       'application/vnd.oasis.opendocument.presentation,.odp',
-    label: 'Presentation (PDF or PowerPoint)',
+    label: 'Slides (PDF or PowerPoint) — optional',
     takes: 'a PDF or a PowerPoint deck',
     maxLabel: '200 MB',
   },
   video: {
     accept: 'video/mp4,video/quicktime',
-    label: 'Video (MP4 or MOV)',
+    label: 'Video (MP4 or MOV) — required',
     takes: 'an MP4 or MOV video',
     maxLabel: '5 GB',
   },
@@ -211,5 +216,13 @@ export const ASSET_RULES: Record<
     label: 'Tile image',
     takes: 'a JPEG, PNG or WebP image',
     maxLabel: '10 MB',
+  },
+  transcript: {
+    // Listed by extension as well as by type: a .vtt or .srt reaches the
+    // picker as text/plain on most machines and as nothing at all on some.
+    accept: 'text/vtt,.vtt,application/x-subrip,.srt,text/plain',
+    label: 'Transcript (VTT or SRT)',
+    takes: 'a WebVTT (.vtt) or SubRip (.srt) transcript',
+    maxLabel: '5 MB',
   },
 };
