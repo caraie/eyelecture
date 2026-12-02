@@ -136,6 +136,11 @@ export class TakeQuizComponent {
     });
   }
 
+  /** One key per question and position, so no input is ever reused. */
+  optionKey(position: number): string {
+    return `${this.current()?.sortOrder ?? 0}:${position}`;
+  }
+
   choose(chosenIndex: number): void {
     const attempt = this.attempt();
     const question = this.current();

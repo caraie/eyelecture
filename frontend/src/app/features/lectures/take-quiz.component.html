@@ -68,9 +68,18 @@
              that option emitted no change — so it was recorded as blank and
              marked wrong. A native input has no state to go stale; what is
              checked is what the attempt says is checked, every time. The name
-             is per question so the browser groups them correctly. See EYE-46. -->
+             is per question so the browser groups them correctly.
+
+             Tracked by the question as well as the position, because a node
+             Angular reuses keeps whatever the *user* last did to it. Clicking
+             a radio sets its checked property directly; Angular never saw
+             that, so when the next question computes the same binding value
+             it writes nothing and the tick stays. The row would look clear and
+             the input underneath would still be checked — and clicking it
+             fires no change, which is how an answer went missing. See
+             EYE-46. -->
         <div class="q-options" role="radiogroup" [attr.aria-label]="question.prompt">
-          @for (option of question.options; track $index; let i = $index) {
+          @for (option of question.options; track optionKey($index); let i = $index) {
             <label class="q-option" [class.picked]="question.chosenIndex === i">
               <input
                 type="radio"
