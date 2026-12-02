@@ -61,9 +61,24 @@
       @if (current(); as question) {
         <p class="q-prompt">{{ question.prompt }}</p>
 
+        <!-- Tracked by the question as well as the position. Tracking by
+             position alone let Angular reuse the same radio buttons for the
+             next question, and a reused Material radio keeps the checked state
+             it already had: the next question opened with the previous
+             answer's option marked, and clicking that option emitted no change
+             — so the question was left blank and marked wrong. The key makes
+             them different nodes, so they are built fresh. See EYE-46. -->
         <mat-radio-group class="q-options" [value]="question.chosenIndex">
-          @for (option of question.options; track $index; let i = $index) {
-            <mat-radio-button [value]="i" (change)="choose(i)">
+          @for (
+            option of question.options;
+            track optionKey($index);
+            let i = $index
+          ) {
+            <mat-radio-button
+              [value]="i"
+              [checked]="question.chosenIndex === i"
+              (change)="choose(i)"
+            >
               {{ option }}
             </mat-radio-button>
           }

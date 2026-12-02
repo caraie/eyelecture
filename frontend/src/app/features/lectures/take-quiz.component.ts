@@ -138,6 +138,19 @@ export class TakeQuizComponent {
     });
   }
 
+  /**
+   * What makes one question's options different nodes from another's.
+   *
+   * The question has to be part of the key. Tracked by position alone, Angular
+   * reused the radio buttons across questions and a reused Material radio kept
+   * the checked state it already had — so the next question opened with the
+   * previous answer marked, and clicking that option emitted no change and
+   * recorded nothing. See EYE-46.
+   */
+  optionKey(position: number): string {
+    return `${this.current()?.sortOrder ?? 0}:${position}`;
+  }
+
   choose(chosenIndex: number): void {
     const attempt = this.attempt();
     const question = this.current();

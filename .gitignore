@@ -11,6 +11,10 @@ build/
 .env.local
 .env.*.local
 
+# Credentials for throwaway accounts on the test environment. Never committed:
+# a repository is the wrong place for a password, even a temporary one.
+.local-test-accounts.md
+
 # Logs
 *.log
 npm-debug.log*
@@ -42,3 +46,5 @@ _to_delete/
 
 # Wrangler scratch
 landing/.wrangler/
+.publish-demo.py
+screenshots/
