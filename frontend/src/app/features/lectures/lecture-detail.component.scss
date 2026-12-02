@@ -24,7 +24,11 @@
   }
 }
 
-/* ---- The stage (EYE-44) ----
+.switcher {
+  margin-bottom: var(--sp-3);
+}
+
+/* ---- The stage (EYE-44, EYE-45) ----
    The player, and a panel beside it that folds away. Folded, the video has the
    whole width; that is the point of the fold, so the grid collapses to one
    column rather than leaving a gap where the panel was. */
@@ -38,6 +42,10 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .screen {
+    min-width: 0;
+  }
+
   /* One column under a tablet: a 320px panel beside a video on a phone leaves
      two things too narrow to use instead of one that works. */
   @media (max-width: 1000px) {
@@ -48,6 +56,23 @@
 /* The box is the fixed thing, not its contents. Spinner, player and error all
    sit inside the same 16:9 rectangle, so switching between them never moves
    anything below. */
+/* Hidden rather than removed. Taking the player out of the page to show the
+   slides would lose where the reader had got to in the lecture. */
+.video-frame.away {
+  display: none;
+}
+
+.sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.sheet-tools {
+  display: flex;
+  justify-content: flex-end;
+}
+
 .video-frame {
   position: relative;
   display: grid;
@@ -83,32 +108,16 @@
   }
 }
 
-.p-tabs {
-  display: flex;
+.p-head {
   flex: none;
+  margin: 0;
+  padding: 10px var(--sp-4);
   border-bottom: 1px solid var(--md-sys-color-outline-variant);
-
-  button {
-    flex: 1;
-    padding: 10px var(--sp-3);
-    border: 0;
-    border-bottom: 2px solid transparent;
-    background: transparent;
-    color: var(--md-sys-color-on-surface-variant);
-    font: inherit;
-    font-size: 13px;
-    font-weight: 500;
-    cursor: pointer;
-
-    &:hover {
-      background: var(--md-sys-color-surface-container);
-    }
-
-    &.on {
-      border-bottom-color: var(--md-sys-color-primary);
-      color: var(--md-sys-color-primary);
-    }
-  }
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--md-sys-color-on-surface-muted);
 }
 
 .p-body {
@@ -116,23 +125,6 @@
   min-height: 0;
   overflow-y: auto;
   padding: var(--sp-4);
-}
-
-/* Inside the panel the transcript is already in a scrolling box, so it drops
-   its own frame and its own cap rather than nesting two scrollers. */
-.following {
-  margin: calc(var(--sp-4) * -1);
-
-  ::ng-deep .lines {
-    max-height: none;
-    border: 0;
-    border-radius: 0;
-  }
-
-  ::ng-deep .head {
-    padding: var(--sp-3) var(--sp-3) 0;
-    margin-bottom: var(--sp-2);
-  }
 }
 
 .stage-tools {
@@ -153,12 +145,19 @@
 }
 
 /* ---- What the lecture is ---- */
+/* Above the stage, not below it: a reader who has to scroll past the video to
+   find out what they are watching is being shown the answer after the
+   question. */
 .about {
-  margin-bottom: var(--sp-5);
+  margin-bottom: var(--sp-4);
 
   .el-headline {
     margin: 0 0 var(--sp-1);
   }
+}
+
+.doing-row {
+  margin-top: var(--sp-4);
 }
 
 .by {

@@ -13,13 +13,15 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { MatTabsModule } from '@angular/material/tabs';
 import { LecturesService } from '../../core/services/lectures.service';
 import { QuizAttemptsService } from '../../core/services/quiz-attempts.service';
 import { AuthService } from '../../core/services/auth.service';
 import { ViewModeService } from '../../core/services/view-mode.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { Lecture, LectureAssetKind } from '../../core/models/lecture.model';
+
+/** What the stage is showing. */
+type LectureView = 'video' | 'slides' | 'transcript';
 import { SlideViewerComponent } from './slide-viewer.component';
 import { TranscriptPanelComponent } from './transcript-panel.component';
 import { Cue, parseTranscript } from './transcript';
@@ -32,8 +34,10 @@ import { Cue, parseTranscript } from './transcript';
  * looked at again. The objectives are in a panel beside the player that folds
  * away, so somebody who wants the whole width can have it. See EYE-44.
  *
- * There is no Video tab any more — the video is always on screen, so a tab for
- * it would be a tab that does nothing.
+ * The video, the slides and the transcript share one stage and a switcher says
+ * which is on it — tabs belong over panes of a page, not over three views of
+ * one thing, and a strip with a single tab in it is not a strip at all. See
+ * EYE-45.
  *
  * The slides and the transcript come from our own API; only the video is a
  * signed link straight to storage, because hundreds of megabytes seeked back
@@ -49,7 +53,6 @@ import { Cue, parseTranscript } from './transcript';
     MatIconModule,
     MatButtonModule,
     MatProgressSpinnerModule,
-    MatTabsModule,
     SlideViewerComponent,
     TranscriptPanelComponent,
   ],
@@ -74,8 +77,19 @@ export class LectureDetailComponent {
   readonly videoPaused = signal(true);
   readonly completedAt = signal<string | null>(null);
   readonly detailsOpen = signal(false);
-  /** Which half of the panel beside the player is showing. */
-  readonly panelTab = signal<'objectives' | 'follow'>('objectives');
+
+  /** Which of the lecture's parts the stage is showing. */
+  readonly view = signal<LectureView>('video');
+  readonly viewLabels: Record<LectureView, string> = {
+    video: 'Video',
+    slides: 'Slides',
+    transcript: 'Transcript',
+  };
+  readonly viewIcons: Record<LectureView, string> = {
+    video: 'play_circle',
+    slides: 'slideshow',
+    transcript: 'subject',
+  };
 
   /** Where the video is, in seconds. Drives the captions and the transcript. */
   readonly at = signal(0);
@@ -94,6 +108,17 @@ export class LectureDetailComponent {
   readonly hasSlides = computed(() => this.has('presentation'));
   readonly hasTranscript = computed(() => this.has('transcript'));
   readonly hasQuiz = computed(() => (this.lecture()?.questionCount ?? 0) > 0);
+
+  /** The parts this lecture actually has, in the order they are offered. */
+  readonly views = computed<LectureView[]>(() =>
+    (['video', 'slides', 'transcript'] as const).filter((option) =>
+      option === 'video'
+        ? this.hasVideo()
+        : option === 'slides'
+          ? this.hasSlides()
+          : this.hasTranscript(),
+    ),
+  );
 
   /** The line being spoken, for the caption strip over the player. */
   readonly spokenNow = computed(() => {
@@ -149,6 +174,9 @@ export class LectureDetailComponent {
         // Nothing is downloaded until play is pressed; the link alone is
         // cheap, and waiting for a tab change to ask for it would put a
         // spinner where the lecture is meant to be.
+        // Whatever the lecture leads with. Almost always the video; a lecture
+        // that is only slides opens on them rather than on an empty stage.
+        this.view.set(this.views()[0] ?? 'video');
         if (this.hasVideo()) this.openVideo();
         if (this.hasTranscript()) this.loadTranscript();
         this.markStarted(id);
@@ -220,11 +248,16 @@ export class LectureDetailComponent {
       });
   }
 
-  /** Clicking a line of the transcript moves the video to that moment. */
+  /**
+   * Clicking a line of the transcript moves the video to that moment — and
+   * goes back to the video, because that is what anybody clicking a timestamp
+   * meant. Seeking a player they cannot see would be an odd thing to do.
+   */
   seekTo(seconds: number): void {
     const player = this.player()?.nativeElement;
     if (!player) return;
 
+    this.view.set('video');
     player.currentTime = seconds;
     this.at.set(seconds);
     void player.play();

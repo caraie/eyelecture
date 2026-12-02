@@ -11,133 +11,6 @@
     {{ lecture.status === 'draft' ? 'Your lectures' : 'Lecture bank' }}
   </a>
 
-  <!-- The lecture first, and at the width it is given. Everything that
-       describes it goes underneath, where it is read once. See EYE-44. -->
-  @if (hasVideo()) {
-    <section class="stage" [class.solo]="!viewMode.panel()">
-      <div class="video-frame" #videoFrame>
-        @if (videoUrl(); as url) {
-          <!-- preload="none": the player is here to be pressed, not to start
-               downloading a lecture-length video on the chance. -->
-          <video
-            #player
-            class="video"
-            controls
-            preload="none"
-            controlsList="nodownload"
-            [src]="url"
-            (play)="videoPaused.set(false)"
-            (pause)="videoPaused.set(true)"
-            (timeupdate)="at.set(player.currentTime)"
-          ></video>
-
-          @if (cues().length && captionsOn()) {
-            <p class="caption">{{ spokenNow() }}</p>
-          }
-
-          @if (videoPaused()) {
-            <button
-              type="button"
-              class="v-play"
-              aria-label="Play the video"
-              (click)="player.play()"
-            >
-              <mat-icon>play_arrow</mat-icon>
-            </button>
-          }
-        } @else if (videoError()) {
-          <p class="v-msg">{{ videoError() }}</p>
-        } @else {
-          <mat-spinner diameter="28" />
-        }
-      </div>
-
-      @if (viewMode.panel()) {
-        <aside class="panel">
-          <div class="p-tabs">
-            <button
-              type="button"
-              [class.on]="panelTab() === 'objectives'"
-              (click)="panelTab.set('objectives')"
-            >
-              Objectives
-            </button>
-            @if (cues().length) {
-              <!-- Named for the job it does. The Transcript tab below is the
-                   full text to read and to keep; this is the line being said,
-                   while it is being said. -->
-              <button
-                type="button"
-                [class.on]="panelTab() === 'follow'"
-                (click)="panelTab.set('follow')"
-              >
-                Follow along
-              </button>
-            }
-          </div>
-
-          <div class="p-body">
-            @if (panelTab() === 'objectives') {
-              @if (lecture.objectives.length) {
-                <ul class="objectives">
-                  @for (line of lecture.objectives; track $index) {
-                    <li>{{ line }}</li>
-                  }
-                </ul>
-              } @else {
-                <p class="muted">No objectives were written for this lecture.</p>
-              }
-            } @else {
-              <el-transcript-panel
-                class="following"
-                [cues]="cues()"
-                [at]="at()"
-                (seek)="seekTo($event)"
-              />
-            }
-          </div>
-        </aside>
-      }
-    </section>
-
-    <div class="stage-tools">
-      <button mat-stroked-button type="button" (click)="viewMode.togglePanel()">
-        <mat-icon>{{ viewMode.panel() ? 'right_panel_close' : 'right_panel_open' }}</mat-icon>
-        {{ viewMode.panel() ? 'Hide the panel' : 'Show the panel' }}
-      </button>
-
-      @if (cues().length) {
-        <button
-          mat-stroked-button
-          type="button"
-          [class.on]="captionsOn()"
-          (click)="captionsOn.set(!captionsOn())"
-        >
-          <mat-icon>closed_caption</mat-icon>
-          {{ captionsOn() ? 'Captions on' : 'Captions off' }}
-        </button>
-      }
-
-      <button mat-stroked-button type="button" (click)="goFullscreen()">
-        <mat-icon>fullscreen</mat-icon>
-        Full screen
-      </button>
-
-      <span class="spacer"></span>
-
-      <!-- Not full screen: the tabs and the panel stay, the navigation goes. -->
-      <button
-        mat-stroked-button
-        type="button"
-        [attr.aria-pressed]="viewMode.wide()"
-        (click)="viewMode.toggle()"
-      >
-        <mat-icon>{{ viewMode.wide() ? 'close_fullscreen' : 'open_in_full' }}</mat-icon>
-        {{ viewMode.wide() ? 'Normal width' : 'Wide' }}
-      </button>
-    </div>
-  }
-
   <header class="about">
     <h1 class="el-headline">{{ lecture.title }}</h1>
 
@@ -200,6 +73,167 @@
       </dl>
     }
 
+  </header>
+
+  <!-- Three ways of taking the same lecture, so they share one place and this
+       says which one you are looking at. Absent when the lecture has only one
+       of them: a control that cannot be changed is furniture. See EYE-45. -->
+  @if (views().length > 1) {
+    <div class="el-segmented switcher">
+      @for (option of views(); track option) {
+        <button
+          type="button"
+          [class.on]="view() === option"
+          (click)="view.set(option)"
+        >
+          <mat-icon>{{ viewIcons[option] }}</mat-icon>
+          {{ viewLabels[option] }}
+        </button>
+      }
+    </div>
+  }
+
+  <section class="stage" [class.solo]="!viewMode.panel()">
+    <div class="screen">
+      <!-- Kept in the DOM rather than switched out: destroying the player to
+           show the slides would lose where the reader was in the lecture. -->
+      @if (hasVideo()) {
+        <div class="video-frame" [class.away]="view() !== 'video'" #videoFrame>
+          @if (videoUrl(); as url) {
+            <!-- preload="none": the player is here to be pressed, not to start
+                 downloading a lecture-length video on the chance. -->
+            <video
+              #player
+              class="video"
+              controls
+              preload="none"
+              controlsList="nodownload"
+              [src]="url"
+              (play)="videoPaused.set(false)"
+              (pause)="videoPaused.set(true)"
+              (timeupdate)="at.set(player.currentTime)"
+            ></video>
+
+            @if (cues().length && captionsOn()) {
+              <p class="caption">{{ spokenNow() }}</p>
+            }
+
+            @if (videoPaused()) {
+              <button
+                type="button"
+                class="v-play"
+                aria-label="Play the video"
+                (click)="player.play()"
+              >
+                <mat-icon>play_arrow</mat-icon>
+              </button>
+            }
+          } @else if (videoError()) {
+            <p class="v-msg">{{ videoError() }}</p>
+          } @else {
+            <mat-spinner diameter="28" />
+          }
+        </div>
+      }
+
+      @if (view() === 'slides') {
+        <div class="sheet">
+          @if (slidesUrl(); as url) {
+            <el-slide-viewer [src]="url" />
+          } @else {
+            <div class="state"><mat-spinner diameter="24" /></div>
+          }
+
+          <div class="sheet-tools">
+            <!-- The deck as it was uploaded, so a teacher can edit it and
+                 present it to their own residents. See EYE-35. -->
+            <button mat-stroked-button type="button" (click)="downloadSlides()">
+              <mat-icon>download</mat-icon>
+              Download the slides
+            </button>
+          </div>
+        </div>
+      }
+
+      @if (view() === 'transcript') {
+        <div class="sheet">
+          @if (transcriptError(); as message) {
+            <p class="t-msg">{{ message }}</p>
+          } @else if (cues().length) {
+            <el-transcript-panel
+              [cues]="cues()"
+              [at]="at()"
+              [canDownload]="true"
+              (seek)="seekTo($event)"
+              (download)="downloadTranscript()"
+            />
+          } @else {
+            <div class="state"><mat-spinner diameter="24" /></div>
+          }
+        </div>
+      }
+    </div>
+
+    @if (viewMode.panel()) {
+      <aside class="panel">
+        <p class="p-head">Objectives</p>
+        <div class="p-body">
+          @if (lecture.objectives.length) {
+            <ul class="objectives">
+              @for (line of lecture.objectives; track $index) {
+                <li>{{ line }}</li>
+              }
+            </ul>
+          } @else {
+            <p class="muted">No objectives were written for this lecture.</p>
+          }
+        </div>
+      </aside>
+    }
+  </section>
+
+  <div class="stage-tools">
+    <button mat-stroked-button type="button" (click)="viewMode.togglePanel()">
+      <mat-icon>{{ viewMode.panel() ? 'right_panel_close' : 'right_panel_open' }}</mat-icon>
+      {{ viewMode.panel() ? 'Hide the panel' : 'Show the panel' }}
+    </button>
+
+    @if (view() === 'video') {
+      @if (cues().length) {
+        <button
+          mat-stroked-button
+          type="button"
+          [class.on]="captionsOn()"
+          (click)="captionsOn.set(!captionsOn())"
+        >
+          <mat-icon>closed_caption</mat-icon>
+          {{ captionsOn() ? 'Captions on' : 'Captions off' }}
+        </button>
+      }
+
+      @if (hasVideo()) {
+        <button mat-stroked-button type="button" (click)="goFullscreen()">
+          <mat-icon>fullscreen</mat-icon>
+          Full screen
+        </button>
+      }
+    }
+
+    <span class="spacer"></span>
+
+    <!-- Not full screen: the stage and the controls stay, the navigation goes. -->
+    <button
+      mat-stroked-button
+      type="button"
+      [attr.aria-pressed]="viewMode.wide()"
+      (click)="viewMode.toggle()"
+    >
+      <mat-icon>{{ viewMode.wide() ? 'close_fullscreen' : 'open_in_full' }}</mat-icon>
+      {{ viewMode.wide() ? 'Normal width' : 'Wide' }}
+    </button>
+  </div>
+
+  <section class="doing-row">
     <div class="doing">
       @if (canEdit()) {
         <a mat-stroked-button [routerLink]="['/app/lectures/edit', lecture.id]">
@@ -233,62 +267,5 @@
         </span>
       }
     </div>
-  </header>
-
-  <!-- Objectives have nowhere else to be when there is no player above. -->
-  @if (!hasVideo() && lecture.objectives.length) {
-    <section class="el-card no-video">
-      <h2 class="el-title">What you will get out of it</h2>
-      <ul class="objectives">
-        @for (line of lecture.objectives; track $index) {
-          <li>{{ line }}</li>
-        }
-      </ul>
-    </section>
-  }
-
-  @if (hasSlides() || hasTranscript()) {
-    <mat-tab-group animationDuration="0ms">
-      @if (hasSlides()) {
-        <mat-tab label="Slides">
-          <ng-template matTabContent>
-            <div class="slides-tools">
-              <!-- The deck as it was uploaded, so a teacher can edit it and
-                   present it to their own residents. See EYE-35. -->
-              <button mat-stroked-button type="button" (click)="downloadSlides()">
-                <mat-icon>download</mat-icon>
-                Download the slides
-              </button>
-            </div>
-
-            @if (slidesUrl(); as url) {
-              <el-slide-viewer [src]="url" />
-            } @else {
-              <div class="state"><mat-spinner diameter="24" /></div>
-            }
-          </ng-template>
-        </mat-tab>
-      }
-
-      @if (hasTranscript()) {
-        <mat-tab label="Transcript">
-          <ng-template matTabContent>
-            @if (transcriptError(); as message) {
-              <p class="t-msg">{{ message }}</p>
-            } @else if (cues().length) {
-              <el-transcript-panel
-                [cues]="cues()"
-                [at]="at()"
-                [canDownload]="true"
-                (seek)="seekTo($event)"
-                (download)="downloadTranscript()"
-              />
-            } @else {
-              <div class="state"><mat-spinner diameter="24" /></div>
-            }
-          </ng-template>
-        </mat-tab>
-      }
-    </mat-tab-group>
-  }
+  </section>
 }
