@@ -61,28 +61,29 @@
       @if (current(); as question) {
         <p class="q-prompt">{{ question.prompt }}</p>
 
-        <!-- Tracked by the question as well as the position. Tracking by
-             position alone let Angular reuse the same radio buttons for the
-             next question, and a reused Material radio keeps the checked state
-             it already had: the next question opened with the previous
-             answer's option marked, and clicking that option emitted no change
-             — so the question was left blank and marked wrong. The key makes
-             them different nodes, so they are built fresh. See EYE-46. -->
-        <mat-radio-group class="q-options" [value]="question.chosenIndex">
-          @for (
-            option of question.options;
-            track optionKey($index);
-            let i = $index
-          ) {
-            <mat-radio-button
-              [value]="i"
-              [checked]="question.chosenIndex === i"
-              (change)="choose(i)"
-            >
-              {{ option }}
-            </mat-radio-button>
+        <!-- Plain radios, not Material ones.
+             A Material radio keeps its own checked state, and with the options
+             reused from one question to the next the state came with them: the
+             next question opened with the previous answer marked, and clicking
+             that option emitted no change — so it was recorded as blank and
+             marked wrong. A native input has no state to go stale; what is
+             checked is what the attempt says is checked, every time. The name
+             is per question so the browser groups them correctly. See EYE-46. -->
+        <div class="q-options" role="radiogroup" [attr.aria-label]="question.prompt">
+          @for (option of question.options; track $index; let i = $index) {
+            <label class="q-option" [class.picked]="question.chosenIndex === i">
+              <input
+                type="radio"
+                [name]="'q' + question.sortOrder"
+                [value]="i"
+                [checked]="question.chosenIndex === i"
+                (change)="choose(i)"
+              />
+              <span class="mark"></span>
+              <span class="text">{{ option }}</span>
+            </label>
           }
-        </mat-radio-group>
+        </div>
       }
 
       <nav class="dots">

@@ -9,7 +9,6 @@ import { LowerCasePipe } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
-import { MatRadioModule } from '@angular/material/radio';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { QuestionReviewComponent } from '../../shared/components/question-review.component';
@@ -35,7 +34,6 @@ import {
     RouterLink,
     MatIconModule,
     MatButtonModule,
-    MatRadioModule,
     MatProgressBarModule,
     MatProgressSpinnerModule,
     QuestionReviewComponent,
@@ -136,19 +134,6 @@ export class TakeQuizComponent {
       error: (error: unknown) =>
         this.notify.showHttpError(error, 'Could not discard that attempt'),
     });
-  }
-
-  /**
-   * What makes one question's options different nodes from another's.
-   *
-   * The question has to be part of the key. Tracked by position alone, Angular
-   * reused the radio buttons across questions and a reused Material radio kept
-   * the checked state it already had — so the next question opened with the
-   * previous answer marked, and clicking that option emitted no change and
-   * recorded nothing. See EYE-46.
-   */
-  optionKey(position: number): string {
-    return `${this.current()?.sortOrder ?? 0}:${position}`;
   }
 
   choose(chosenIndex: number): void {

@@ -86,12 +86,71 @@
   display: grid;
   gap: var(--sp-2);
   margin-bottom: var(--sp-5);
+}
 
-  mat-radio-button {
-    padding: var(--sp-2) var(--sp-3);
-    border: 1px solid var(--md-sys-color-outline-variant);
-    border-radius: var(--md-sys-shape-corner-medium);
+/* The whole row is the target, not the little circle. A question with four
+   long answers is read along the line, and asking somebody to come back to a
+   20px dot to choose one is asking for a misclick. */
+.q-option {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  padding: var(--sp-3);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-medium);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--md-sys-color-surface-container);
   }
+
+  &.picked {
+    border-color: var(--md-sys-color-primary);
+    background: var(--md-sys-color-primary-container);
+  }
+
+  /* Off screen rather than display:none, so it keeps its place in the tab
+     order and the arrow keys still move between the options. */
+  input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  input:focus-visible + .mark {
+    outline: 2px solid var(--md-sys-color-primary);
+    outline-offset: 2px;
+  }
+}
+
+.mark {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  border: 2px solid var(--md-sys-color-outline);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+
+  .picked & {
+    border-color: var(--md-sys-color-primary);
+  }
+
+  .picked &::after {
+    content: '';
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--md-sys-color-primary);
+  }
+}
+
+.q-option .text {
+  font-size: 14px;
+  line-height: 1.5;
 }
 
 .dots {
