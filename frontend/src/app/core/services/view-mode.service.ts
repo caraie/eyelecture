@@ -1,6 +1,7 @@
 import { Injectable, effect, signal } from '@angular/core';
 
 const WIDE_KEY = 'eyelecture.wideMode';
+const PANEL_KEY = 'eyelecture.lecturePanel';
 
 /**
  * Whether the reader has asked for the width.
@@ -16,29 +17,45 @@ const WIDE_KEY = 'eyelecture.wideMode';
  */
 @Injectable({ providedIn: 'root' })
 export class ViewModeService {
-  readonly wide = signal(this.read());
+  readonly wide = signal(this.read(WIDE_KEY, false));
+
+  /**
+   * Whether the panel beside the player is open.
+   *
+   * Open to begin with: the objectives are what answers "is this the lecture I
+   * want?", and somebody who has not asked for the width should be shown them
+   * rather than have to go looking. Closed, the video takes the whole width.
+   */
+  readonly panel = signal(this.read(PANEL_KEY, true));
 
   constructor() {
-    effect(() => {
-      const wide = this.wide();
-      try {
-        localStorage.setItem(WIDE_KEY, wide ? '1' : '0');
-      } catch {
-        // Private browsing, a full disk, a locked-down profile. Losing the
-        // preference is not a reason to break the page.
-      }
-    });
+    effect(() => this.write(WIDE_KEY, this.wide()));
+    effect(() => this.write(PANEL_KEY, this.panel()));
   }
 
   toggle(): void {
     this.wide.update((wide) => !wide);
   }
 
-  private read(): boolean {
+  togglePanel(): void {
+    this.panel.update((open) => !open);
+  }
+
+  private write(key: string, value: boolean): void {
     try {
-      return localStorage.getItem(WIDE_KEY) === '1';
+      localStorage.setItem(key, value ? '1' : '0');
     } catch {
-      return false;
+      // Private browsing, a full disk, a locked-down profile. Losing the
+      // preference is not a reason to break the page.
+    }
+  }
+
+  private read(key: string, fallback: boolean): boolean {
+    try {
+      const stored = localStorage.getItem(key);
+      return stored === null ? fallback : stored === '1';
+    } catch {
+      return fallback;
     }
   }
 }
