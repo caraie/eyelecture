@@ -8,7 +8,6 @@ import { AuthService } from '../core/services/auth.service';
 import { ViewModeService } from '../core/services/view-mode.service';
 import { ThemeService } from '../core/services/theme.service';
 import { UsersService } from '../core/services/users.service';
-import { EyeLogoComponent } from '../shared/components/eye-logo.component';
 import { AccountBannerComponent } from './account-banner.component';
 import { ROLE_LABELS, initialsOf } from '../core/models/user.model';
 
@@ -31,7 +30,6 @@ interface NavItem {
     MatButtonModule,
     MatMenuModule,
     MatDividerModule,
-    EyeLogoComponent,
     AccountBannerComponent,
   ],
   templateUrl: './shell.component.html',

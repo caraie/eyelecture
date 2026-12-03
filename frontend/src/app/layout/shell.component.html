@@ -12,9 +12,15 @@
       </button>
     }
 
-    <a class="brandmark" routerLink="/app/dashboard">
-      <el-eye-logo [size]="30" />
-      <span>EyeLecture</span>
+    <!-- The whole lockup, not the eye beside a word set in our own face: the
+         word is part of the artwork and setting it twice in two typefaces is
+         how a logo quietly becomes two logos. See brand/. -->
+    <a class="brandmark" routerLink="/app/dashboard" aria-label="EyeLecture">
+      <img
+        [src]="theme.theme() === 'dark' ? 'eyelecture-logo-dark.svg' : 'eyelecture-logo.svg'"
+        alt="EyeLecture"
+        draggable="false"
+      />
     </a>
 
     <span class="el-spacer"></span>

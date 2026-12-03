@@ -21,13 +21,16 @@
 .brandmark {
   display: flex;
   align-items: center;
-  gap: 10px;
-  font-family: var(--font-display);
-  font-weight: 600;
-  letter-spacing: -0.03em;
-  font-size: 17px;
-  color: var(--md-sys-color-on-surface);
   text-decoration: none;
+
+  img {
+    /* Height, never width: the lockup is nearly nine times as wide as it is
+       tall, and sizing it by width is how it ends up three pixels high on a
+       narrow screen. */
+    height: 26px;
+    width: auto;
+    display: block;
+  }
 
   /* The global a:hover underlines links, and matches this rule's specificity, so
      it wins on source order alone. A wordmark is not prose. */

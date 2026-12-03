@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { EyeLogoComponent } from '../../shared/components/eye-logo.component';
 
 /**
  * Split layout for the signed-out screens: brand panel on the left, the actual
@@ -9,13 +8,14 @@ import { EyeLogoComponent } from '../../shared/components/eye-logo.component';
 @Component({
   selector: 'el-auth-layout',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterOutlet, EyeLogoComponent],
+  imports: [RouterOutlet],
   template: `
     <div class="el-auth">
       <aside class="el-auth-aside">
+        <!-- Always the dark cut here: this panel is a blue gradient, and the
+             navy word on it would be legible but muddy. -->
         <div class="brand">
-          <el-eye-logo [size]="40" />
-          <span>EyeLecture</span>
+          <img src="eyelecture-logo-dark.svg" alt="EyeLecture" draggable="false" />
         </div>
 
         <h1 class="el-display">
@@ -53,17 +53,12 @@ import { EyeLogoComponent } from '../../shared/components/eye-logo.component';
   styles: [
     `
       .brand {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        font-family: var(--font-display);
-        font-weight: 600;
-        font-size: 22px;
-        letter-spacing: -0.03em;
         margin-bottom: var(--sp-12);
-        --logo-stroke: #fff;
-        --logo-iris: #a8e8cb;
-        --logo-pupil: #ffffff;
+      }
+      .brand img {
+        height: 34px;
+        width: auto;
+        display: block;
       }
 
       .el-display {

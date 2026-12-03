@@ -1,29 +1,31 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ThemeService } from '../../core/services/theme.service';
 
 /**
- * The brandmark: the eye alone — no container, no plate. The almond is the
- * primary colour, the iris carries the secondary. Taken verbatim from the
- * design system so the two never drift.
+ * The brandmark: the eye, from the real logo.
+ *
+ * It used to be an eye drawn here in SVG — a stand-in from the design system,
+ * made before there was a logo to use. There is one now, so the stand-in is
+ * gone and this points at the artwork itself. See brand/.
+ *
+ * Two files rather than one recoloured: the outline of the eye is the navy,
+ * so on a dark background the symbol would lose its outline and float as a
+ * globe with two commas beside it. A filter would not fix that either — the
+ * blue and the green are meant to stay as they are.
  */
 @Component({
   selector: 'el-eye-logo',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <svg
+    <img
       class="eyemark"
-      viewBox="0 0 32 32"
+      [src]="src()"
       [style.width.px]="size()"
       [style.height.px]="size()"
+      alt=""
       aria-hidden="true"
-    >
-      <path
-        class="lid"
-        d="M2.6 16C6.2 10 10.9 7 16 7s9.8 3 13.4 9c-3.6 6-8.3 9-13.4 9S6.2 22 2.6 16Z"
-      />
-      <circle class="iris" cx="16" cy="16" r="5.4" />
-      <circle class="pupil" cx="16" cy="16" r="2.4" />
-      <circle class="spark" cx="18.1" cy="13.6" r="1.15" />
-    </svg>
+      draggable="false"
+    />
   `,
   styles: [
     `
@@ -34,27 +36,21 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       .eyemark {
         flex: none;
         display: block;
-      }
-      .lid {
-        fill: none;
-        stroke: var(--logo-stroke, var(--md-sys-color-primary));
-        stroke-width: 2.1;
-        stroke-linecap: round;
-        stroke-linejoin: round;
-      }
-      .iris {
-        fill: var(--logo-iris, var(--md-sys-color-secondary));
-      }
-      .pupil {
-        fill: var(--logo-pupil, var(--md-sys-color-primary));
-      }
-      .spark {
-        fill: #fff;
-        opacity: 0.9;
+        /* The artwork carries its own air; letting it fill the box would make
+           it a different size from everything else that uses this. */
+        object-fit: contain;
       }
     `,
   ],
 })
 export class EyeLogoComponent {
+  private readonly theme = inject(ThemeService);
+
   readonly size = input(30);
+
+  readonly src = computed(() =>
+    this.theme.theme() === 'dark'
+      ? 'eyelecture-mark-dark.svg'
+      : 'eyelecture-mark.svg',
+  );
 }
