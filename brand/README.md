@@ -32,10 +32,29 @@ logo instead of the logo being asked to match us.
 | Blue | `#0757CD` | EYE, and the ocean |
 | Navy | `#081931` | LECTURE, the eye outline |
 | Green | `#71A747` | The continents |
-| Ocean, shaded | `#1857AA` | The darker side of the globe |
+
+Three, not four. Their globe carried a second, darker blue down one side —
+shading left over from the photograph it was traced off. At logo size that
+reads as a smudge rather than as light, so it has been folded into the ocean
+it is part of.
 
 The app's blue is `#1B4FD1`, close enough to sit beside this without clashing.
 If the two ever have to agree, move the app.
+
+## What was simplified
+
+The trace is faithful by default, which means it faithfully copies the
+compression noise as well as the drawing. Three things were taken out, all of
+them artefacts rather than decisions:
+
+- the scatter of white dots across the continents
+- the dark flecks along the coastlines
+- the second, darker blue shading one side of the globe
+
+Nothing that was drawn on purpose was touched. The threshold for "this is
+noise" is set per layer, and it is high on the navy because everything real in
+that layer — the eye outline, the whole word — is enormous, while everything
+the photograph left behind there is tiny.
 
 ## Two things worth knowing
 

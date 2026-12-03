@@ -29,7 +29,6 @@ OUT = os.path.join(HERE, "eyelecture-logo.svg")
 INK = {
     "navy": (8, 25, 49),       # the outline and LECTURE
     "blue": (7, 87, 205),      # EYE, and the ocean
-    "ocean": (24, 87, 170),    # the shaded side of the globe
     "green": (113, 167, 70),   # the continents
 }
 PAPER = (252, 253, 253)
@@ -46,11 +45,24 @@ BLENDS = {
     (69, 91, 102): "navy",       # navy, barely lifted
     (87, 115, 156): "blue",      # blue, barely lifted
     (133, 175, 56): "green",     # the lighter edge of the continents
+    # The globe in the original was shaded: a second, darker blue down one
+    # side, left over from the photograph it was traced off. At logo size it
+    # reads as a smudge rather than as light, so it joins the ocean it is
+    # part of and the globe becomes one blue.
+    (24, 87, 170): "blue",
 }
 
 # Drawn back to front, so the outline sits over the fill it encloses rather
 # than being eaten by it.
-ORDER = ["ocean", "blue", "green", "navy"]
+ORDER = ["blue", "green", "navy"]
+
+# How big something has to be, at four times scale, before it counts as part
+# of the drawing. The navy layer gets a much higher bar than the rest: it holds
+# the eye outline and the whole word, which are enormous, and also the coastal
+# flecks the photograph left scattered over the continents, which are not
+# shapes anybody drew. Nothing legitimate in that layer is small — the smallest
+# real thing in it is the counter of the R.
+SPECK = {"blue": 260, "green": 260, "navy": 1400}
 
 # Four times up before tracing. The tracer follows a staircase of pixels; at
 # four times the size the staircase is four times finer and the curve it fits
@@ -82,16 +94,15 @@ def nearest(pixels: np.ndarray) -> np.ndarray:
     return np.array(resolves, dtype=np.int32)[distance.argmin(axis=2)]
 
 
-def paths_for(mask: np.ndarray) -> str:
+def paths_for(mask: np.ndarray, turdsize: int) -> str:
     """One colour's region, as SVG path data."""
     # Inverted on the way in: this potrace binding treats the zeros as the
     # shape to follow, so handing it the mask the right way up traces the
     # background and hands back the image border as the first contour.
     bitmap = potrace.Bitmap(~mask)
-    # turdsize drops specks: at this scale anything under 24 px² is a leftover
-    # of the JPEG, never a part of the drawing. alphamax 1.0 is potrace's own
-    # default — corners stay corners, curves stay curves.
-    path = bitmap.trace(turdsize=24, alphamax=1.0, opticurve=True, opttolerance=0.2)
+    # turdsize drops speckles. How big a speckle is depends on the layer —
+    # see SPECK.
+    path = bitmap.trace(turdsize=turdsize, alphamax=1.0, opticurve=True, opttolerance=0.2)
 
     out: list[str] = []
     for curve in path:
@@ -138,7 +149,7 @@ def main() -> None:
 
     layers = []
     for index, name in enumerate(ORDER, start=1):
-        data = paths_for(quantised == index)
+        data = paths_for(quantised == index, SPECK[name])
         if data:
             red, green, blue = INK[name]
             layers.append(
