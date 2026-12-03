@@ -12,10 +12,13 @@ import { RouterOutlet } from '@angular/router';
   template: `
     <div class="el-auth">
       <aside class="el-auth-aside">
-        <!-- Always the dark cut here: this panel is a blue gradient, and the
-             navy word on it would be legible but muddy. -->
+        <!-- The reversed cut, not the dark one. This panel is the brand blue,
+             and EYE and the ocean are that same blue: lifting only the navy
+             leaves half the logo sunk into the background. All white, with the
+             continents as holes in the earth so the gradient shows through
+             them. -->
         <div class="brand">
-          <img src="eyelecture-logo-dark.svg" alt="EyeLecture" draggable="false" />
+          <img src="eyelecture-logo-reverse.svg" alt="EyeLecture" draggable="false" />
         </div>
 
         <h1 class="el-display">

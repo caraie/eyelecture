@@ -72,6 +72,44 @@ def mark_box() -> tuple[float, float, float, float]:
     return float(first_ink), float(top), float(centre_x + half), float(bottom + 1)
 
 
+def reversed_cut(art: str) -> str:
+    """
+    The whole logo in white, for placing on a saturated colour.
+
+    Swapping the navy for white is enough on a dark grey or black, and not
+    enough on the brand blue: EYE and the ocean are that same blue and sink
+    into it. A one-colour cut is the standard answer, and the only part that
+    needs thinking about is the earth — a white disc with white continents on
+    it is a white disc. So the continents become holes in the disc, and
+    whatever is behind the logo shows through them as the land.
+    """
+    circle = re.search(
+        r'<circle fill="[^"]*" cx="([\d.]+)" cy="([\d.]+)" r="([\d.]+)"/>', art
+    )
+    cx, cy, r = (float(value) for value in circle.groups())
+    # Not [^d]*: fill-rule="evenodd" has a d in it, and the lazy match would
+    # stop at the wrong attribute.
+    green = re.search(r'<path fill="#71A746"[^>]*?\sd="([^"]*)"', art).group(1)
+
+    # The disc and the land in one path, with evenodd turning the overlap into
+    # holes rather than into more white.
+    disc = (
+        f"M{cx - r:.2f},{cy:.2f}"
+        f"a{r:.2f},{r:.2f} 0 1,0 {2 * r:.2f},0"
+        f"a{r:.2f},{r:.2f} 0 1,0 {-2 * r:.2f},0Z"
+    )
+
+    art = art.replace(circle.group(0), "")
+    art = re.sub(r'<path fill="#71A746"[^/]*/>', "", art)
+    art = re.sub(r'fill="#(081931|0757CD)"', f'fill="{PAPER_ON_DARK}"', art)
+    art = art.replace(
+        "  <title>EyeLecture</title>\n",
+        f'  <title>EyeLecture</title>\n'
+        f'  <path fill="{PAPER_ON_DARK}" fill-rule="evenodd" d="{disc}{green}"/>\n',
+    )
+    return art
+
+
 def main() -> None:
     source = open(LOCKUP).read()
 
@@ -100,6 +138,11 @@ def main() -> None:
     # its outline entirely unless it gets the same swap as the word.
     with open(os.path.join(HERE, "eyelecture-mark-dark.svg"), "w") as handle:
         handle.write(mark.replace(f'fill="{NAVY}"', f'fill="{PAPER_ON_DARK}"'))
+
+    for name, art in (("eyelecture-logo-reverse.svg", source),
+                      ("eyelecture-mark-reverse.svg", mark)):
+        with open(os.path.join(HERE, name), "w") as handle:
+            handle.write(reversed_cut(art))
 
     print(f"the eye is {x1 - x0:.0f} × {y1 - y0:.0f}; wrote the dark lockup and the mark")
 

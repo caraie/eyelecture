@@ -17,6 +17,9 @@ a curve has no size.
 | File | What it is |
 | --- | --- |
 | `eyelecture-logo.svg` | The logo. Vector — use this one wherever it is possible |
+| `eyelecture-logo-dark.svg` | The same with the navy lifted to white, for dark greys and blacks |
+| `eyelecture-logo-reverse.svg` | All white, continents knocked out of the earth — for placing on the brand blue or any saturated colour |
+| `eyelecture-mark*.svg` | The eye alone, in the same three cuts |
 | `eyelecture-logo.png` | 2048 px wide, transparent, for places that will not take an SVG |
 | `original/eyelecture-logo-NNN.png` | Ready-made sizes down to 32 px, from the vector |
 | `original/eyelecture-original.jpg` | Exactly what they sent, kept so there is always something to compare against |
@@ -56,6 +59,22 @@ between the two because there is nothing between them.
 
 Everything else is still followed edge for edge: the eye outline with its
 uneven lids, the two reflections beside the earth, every letter of the word.
+
+## Which cut goes where
+
+Three, and the difference matters more than it looks.
+
+On white or any pale surface, the logo as traced.
+
+On a dark grey or a black, the dark cut: the navy becomes white and nothing
+else moves. The blue and the green still read.
+
+On the brand blue — the sign-in panel, a coloured banner — the reversed cut.
+Lifting only the navy is not enough there, because EYE and the ocean are that
+same blue and sink into the background; half the logo disappears while the
+other half looks fine, which is the worst of both. All white, with the
+continents as holes in the earth so whatever is behind shows through them as
+the land.
 
 ## Two things worth knowing
 
