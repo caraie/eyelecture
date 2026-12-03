@@ -1,25 +1,31 @@
 # EyeLecture — the logo
 
-Their drawing, untouched. Two attempts at improving it are in the history of
-this folder and neither is here any more: the first redrew it in our own
-typeface, the second redrew it in theirs. Both changed things nobody asked to
-have changed — white lines across the globe that were never there, the wrong
-blues and the wrong green, and curves invented at the side of the eye.
+Their drawing. Nothing about it has been redesigned.
 
-What is in this folder is the file they sent, with the only work done to it
-being work that cannot change how it looks.
+What they sent was a 1024 px JPEG: fine on a screen, soft the moment it is
+printed, and with a compression halo around every dark edge — the "pixels
+around it". That is not something resizing can fix, because the detail is not
+in the file to begin with.
+
+So it is traced. The artwork is separated into its own four colours, the edge
+of each one is followed, and those edges are written out as curves. The tracer
+has no opinion: the uneven lids, the two little reflections beside the earth,
+the shape of each continent all come through as they are. What does not come
+through is the halo, because a curve has no halo, and the size limit, because
+a curve has no size.
 
 | File | What it is |
 | --- | --- |
-| `eyelecture-original.jpg` | Exactly what they sent. Kept so there is always something to compare against |
-| `eyelecture-logo.png` | The same image with the white background removed and the margins trimmed. 1008 × 113 |
-| `eyelecture-logo-NNN.png` | The same, scaled down for favicons and avatars |
-| `eyelecture-logo-white-bg.png` | The same, flattened back onto white, for anywhere transparency is a nuisance |
+| `eyelecture-logo.svg` | The logo. Vector — use this one wherever it is possible |
+| `eyelecture-logo.png` | 2048 px wide, transparent, for places that will not take an SVG |
+| `original/eyelecture-logo-NNN.png` | Ready-made sizes down to 32 px, from the vector |
+| `original/eyelecture-original.jpg` | Exactly what they sent, kept so there is always something to compare against |
+| `trace.py` | How the SVG was made, so it can be redone if they send a better original |
 
 ## Their colours
 
-Sampled from their file, so anything we build matches the logo rather than the
-logo being asked to match us.
+Sampled from their file rather than chosen, so anything we build matches the
+logo instead of the logo being asked to match us.
 
 | | Hex | Where |
 | --- | --- | --- |
@@ -28,24 +34,23 @@ logo being asked to match us.
 | Green | `#71A747` | The continents |
 | Ocean, shaded | `#1857AA` | The darker side of the globe |
 
-The app's own blue is `#1B4FD1`, which is close enough to sit beside this
-without clashing. If the logo is ever going to appear next to the interface at
-large size, moving the app to `#0757CD` is the change that nobody would
-notice — not the other way round.
+The app's blue is `#1B4FD1`, close enough to sit beside this without clashing.
+If the two ever have to agree, move the app.
 
-## What is actually wrong with this file, and what to do about it
+## Two things worth knowing
 
-Nothing that can be fixed without redrawing it, which is the thing not to do.
+**A trace is a copy, not a recovery.** It reproduces what is in the JPEG,
+including the places where the original drawing was imperfect. At any normal
+size it is indistinguishable from their file and considerably cleaner; under a
+microscope it is still a copy of a copy.
 
-It is a 1024 px JPEG. That is fine on screen and too small for anything
-printed much bigger than a business card, and the JPEG compression has left a
-faint halo around the dark edges that becomes visible if it is enlarged.
+**Their vector would still be better.** Whoever drew this has an `.ai`, `.eps`
+or `.svg`. Asking for it costs nothing, changes nothing about the design, and
+gives the real curves instead of curves fitted to pixels. This trace is what to
+use until then — and if it never arrives, it is enough.
 
-**Ask them for the original vector.** Whoever drew this has an `.ai`, `.eps`
-or `.svg` of it; that file scales to a building and has no halo, and asking
-for it changes nothing about the design. That is the one move here that is
-both an improvement and invisible.
+## Rebuilding
 
-If they cannot produce it, the fallback is to trace this image to vector —
-which reproduces the same shapes, wobbles included, so it still looks like
-theirs. Say the word and I will.
+```sh
+python3 trace.py
+```

@@ -1,0 +1,164 @@
+"""
+Their logo, traced to vector. The same drawing, at any size.
+
+What this is not: a redraw. Nothing here decides what the logo should look
+like. It separates the artwork into its own four colours, follows the edge of
+each one, and writes those edges out as paths. Wobbles, uneven lids, the two
+little reflections beside the earth — all of it comes through, because the
+tracer has no opinion about any of it.
+
+What it fixes is the thing a 1024 px JPEG cannot fix by being resized: the
+compression halo around the dark edges, and the fact that it goes soft the
+moment it is printed at any size.
+
+    python3 trace.py
+"""
+
+import os
+
+import numpy as np
+import potrace
+from PIL import Image
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SOURCE = os.path.join(HERE, "original", "eyelecture-original.jpg")
+OUT = os.path.join(HERE, "eyelecture-logo.svg")
+
+# Sampled from their file rather than chosen. Each is the centre of one of the
+# four clusters the artwork actually contains.
+INK = {
+    "navy": (8, 25, 49),       # the outline and LECTURE
+    "blue": (7, 87, 205),      # EYE, and the ocean
+    "ocean": (24, 87, 170),    # the shaded side of the globe
+    "green": (113, 167, 70),   # the continents
+}
+PAPER = (252, 253, 253)
+
+# The colours that are not colours: every edge in a JPEG is a ramp between two
+# of the real ones, and a mid-grey ramp between navy and white sits closer to
+# the green than to either end of itself. Left to a plain nearest-colour match
+# that paints a green hairline along every dark edge. So the blends are named,
+# and each one is told which side of the edge it belongs to.
+BLENDS = {
+    (128, 126, 137): None,       # navy to paper, halfway
+    (165, 184, 205): None,       # blue to paper, mostly paper
+    (102, 147, 176): None,       # ocean to paper
+    (69, 91, 102): "navy",       # navy, barely lifted
+    (87, 115, 156): "blue",      # blue, barely lifted
+    (133, 175, 56): "green",     # the lighter edge of the continents
+}
+
+# Drawn back to front, so the outline sits over the fill it encloses rather
+# than being eaten by it.
+ORDER = ["ocean", "blue", "green", "navy"]
+
+# Four times up before tracing. The tracer follows a staircase of pixels; at
+# four times the size the staircase is four times finer and the curve it fits
+# is that much closer to the line somebody drew.
+UPSCALE = 4
+
+
+def nearest(pixels: np.ndarray) -> np.ndarray:
+    """
+    Which of the five colours each pixel is closest to.
+
+    The JPEG has smeared every edge into a gradient between two colours and
+    sprayed a halo of near-white around the dark ones. Snapping each pixel to
+    the nearest real colour is what throws that away: a pixel is either ink or
+    paper, and the halo is nothing else.
+    """
+    # int32, not int16: a squared channel difference reaches 65 025, which
+    # wraps negative in 16 bits and quietly files the white background as the
+    # darkest ink in the set.
+    colours = [PAPER] + [INK[name] for name in ORDER] + list(BLENDS)
+    # Where each entry ends up: 0 is paper, 1..4 are the inks, and every blend
+    # resolves to whichever of those it is part of.
+    resolves = [0] + list(range(1, len(ORDER) + 1)) + [
+        0 if ink is None else ORDER.index(ink) + 1 for ink in BLENDS.values()
+    ]
+
+    palette = np.array(colours, dtype=np.int32)
+    distance = ((pixels[:, :, None, :].astype(np.int32) - palette[None, None]) ** 2).sum(axis=3)
+    return np.array(resolves, dtype=np.int32)[distance.argmin(axis=2)]
+
+
+def paths_for(mask: np.ndarray) -> str:
+    """One colour's region, as SVG path data."""
+    # Inverted on the way in: this potrace binding treats the zeros as the
+    # shape to follow, so handing it the mask the right way up traces the
+    # background and hands back the image border as the first contour.
+    bitmap = potrace.Bitmap(~mask)
+    # turdsize drops specks: at this scale anything under 24 px² is a leftover
+    # of the JPEG, never a part of the drawing. alphamax 1.0 is potrace's own
+    # default — corners stay corners, curves stay curves.
+    path = bitmap.trace(turdsize=24, alphamax=1.0, opticurve=True, opttolerance=0.2)
+
+    out: list[str] = []
+    for curve in path:
+        start = curve.start_point
+        out.append(f"M{start.x / UPSCALE:.2f},{start.y / UPSCALE:.2f}")
+        for segment in curve:
+            end = segment.end_point
+            if segment.is_corner:
+                corner = segment.c
+                out.append(f"L{corner.x / UPSCALE:.2f},{corner.y / UPSCALE:.2f}")
+                out.append(f"L{end.x / UPSCALE:.2f},{end.y / UPSCALE:.2f}")
+            else:
+                one, two = segment.c1, segment.c2
+                out.append(
+                    f"C{one.x / UPSCALE:.2f},{one.y / UPSCALE:.2f}"
+                    f" {two.x / UPSCALE:.2f},{two.y / UPSCALE:.2f}"
+                    f" {end.x / UPSCALE:.2f},{end.y / UPSCALE:.2f}"
+                )
+        out.append("Z")
+    return "".join(out)
+
+
+def main() -> None:
+    image = Image.open(SOURCE).convert("RGB")
+
+    # Trim the paper margin first, so the SVG's box is the artwork and not the
+    # whitespace that happened to be around it.
+    quantised = nearest(np.asarray(image))
+    rows = np.where((quantised != 0).any(axis=1))[0]
+    cols = np.where((quantised != 0).any(axis=0))[0]
+    pad = 2
+    box = (
+        max(int(cols[0]) - pad, 0),
+        max(int(rows[0]) - pad, 0),
+        min(int(cols[-1]) + 1 + pad, image.width),
+        min(int(rows[-1]) + 1 + pad, image.height),
+    )
+    image = image.crop(box)
+
+    big = image.resize(
+        (image.width * UPSCALE, image.height * UPSCALE), Image.LANCZOS
+    )
+    quantised = nearest(np.asarray(big))
+
+    layers = []
+    for index, name in enumerate(ORDER, start=1):
+        data = paths_for(quantised == index)
+        if data:
+            red, green, blue = INK[name]
+            layers.append(
+                f'  <path fill="#{red:02X}{green:02X}{blue:02X}" '
+                f'fill-rule="evenodd" d="{data}"/>'
+            )
+
+    svg = (
+        f'<svg xmlns="http://www.w3.org/2000/svg" '
+        f'viewBox="0 0 {image.width} {image.height}" '
+        f'width="{image.width}" height="{image.height}" '
+        f'role="img" aria-label="EyeLecture">\n'
+        f"  <title>EyeLecture</title>\n"
+        + "\n".join(layers)
+        + "\n</svg>\n"
+    )
+    with open(OUT, "w") as handle:
+        handle.write(svg)
+    print(f"wrote {OUT} — {len(svg) // 1024} KB, {image.width}×{image.height}")
+
+
+if __name__ == "__main__":
+    main()
