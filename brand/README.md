@@ -1,52 +1,51 @@
-# EyeLecture — the logo, corrected quietly
+# EyeLecture — the logo
 
-The brief was the hard one: fix it without anybody noticing it was fixed.
+Their drawing, untouched. Two attempts at improving it are in the history of
+this folder and neither is here any more: the first redrew it in our own
+typeface, the second redrew it in theirs. Both changed things nobody asked to
+have changed — white lines across the globe that were never there, the wrong
+blues and the wrong green, and curves invented at the side of the eye.
 
-So nothing about the design is reconsidered. The serif stays. The three lashes
-stay. The wide, thin almond stays. The blue-and-green earth stays. The airy
-letterspacing stays, and EYE stays blue while LECTURE stays near-black. Put
-this beside the file they sent and it is the same logo.
+What is in this folder is the file they sent, with the only work done to it
+being work that cannot change how it looks.
 
-What changed is only what was sloppy, and each correction is small enough to
-pass as the same artwork printed better.
-
-| | Was | Is |
-| --- | --- | --- |
-| The almond | Freehand; the two lids did not match and the corners were soft | Two arcs of one radius, meeting at a point |
-| Stroke weight | Three different weights between outline and lashes | One for the outline, one a shade thinner for the lashes |
-| The lashes | Three angles, three lengths, scattered | Concentric to the globe, evenly stepped — the same gesture made once |
-| The globe | Sitting low, touching the lower lid | Centred, with an even rim all round |
-| The continents | A photograph of the earth shrunk until it was noise | Shapes, in the same places, at the same density |
-| The wordmark | Riding above the eye's centre line | Sitting on it |
-| Tracking | Gappy | Tightened by a hair; still airy |
-| Colour | Three values that did not belong together | Nudged onto the product's own — a few percent, invisible side by side |
-
-## Files
-
-| File | Use it for |
+| File | What it is |
 | --- | --- |
-| `eyelecture-lockup.svg` | The logo. This is the one that replaces theirs |
-| `eyelecture-symbol.svg` | The eye on its own — avatar, favicon, a corner of a slide |
-| `eyelecture-*.png` | The same, for pasting into slides and messages |
+| `eyelecture-original.jpg` | Exactly what they sent. Kept so there is always something to compare against |
+| `eyelecture-logo.png` | The same image with the white background removed and the margins trimmed. 1008 × 113 |
+| `eyelecture-logo-NNN.png` | The same, scaled down for favicons and avatars |
+| `eyelecture-logo-white-bg.png` | The same, flattened back onto white, for anywhere transparency is a nuisance |
 
-`concept-a-*` and `concept-b-*` are the earlier, bolder pass: our own
-typography, the lashes dropped, a one-colour cut. They are better logos and
-they are visibly not theirs, which is exactly what was not wanted. Kept in
-case the conversation ever reopens.
+## Their colours
 
-## Rebuilding
+Sampled from their file, so anything we build matches the logo rather than the
+logo being asked to match us.
 
-```sh
-python3 build-quiet.py
-```
+| | Hex | Where |
+| --- | --- | --- |
+| Blue | `#0757CD` | EYE, and the ocean |
+| Navy | `#081931` | LECTURE, the eye outline |
+| Green | `#71A747` | The continents |
+| Ocean, shaded | `#1857AA` | The darker side of the globe |
 
-The geometry is numbers rather than drawing, so nudging the eye's width or the
-globe's radius is one edit. The wordmark is Tinos — metrically the same as the
-Times the original was set in, and licensed to be used this way — converted to
-outlines, because a logo that needs a font installed renders as something else
-on half the machines it reaches.
+The app's own blue is `#1B4FD1`, which is close enough to sit beside this
+without clashing. If the logo is ever going to appear next to the interface at
+large size, moving the app to `#0757CD` is the change that nobody would
+notice — not the other way round.
 
-## Before it goes anywhere public
+## What is actually wrong with this file, and what to do about it
 
-The drawing is derived from one they own. Neither of us has run a trademark
-search; worth a professional check before it is printed on anything.
+Nothing that can be fixed without redrawing it, which is the thing not to do.
+
+It is a 1024 px JPEG. That is fine on screen and too small for anything
+printed much bigger than a business card, and the JPEG compression has left a
+faint halo around the dark edges that becomes visible if it is enlarged.
+
+**Ask them for the original vector.** Whoever drew this has an `.ai`, `.eps`
+or `.svg` of it; that file scales to a building and has no halo, and asking
+for it changes nothing about the design. That is the one move here that is
+both an improvement and invisible.
+
+If they cannot produce it, the fallback is to trace this image to vector —
+which reproduces the same shapes, wobbles included, so it still looks like
+theirs. Say the word and I will.
