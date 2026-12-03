@@ -41,28 +41,21 @@ it is part of.
 The app's blue is `#1B4FD1`, close enough to sit beside this without clashing.
 If the two ever have to agree, move the app.
 
-## What was simplified
+## The globe
 
-The trace is faithful by default, which means it faithfully copies the
-compression noise as well as the drawing. Three things were taken out, all of
-them artefacts rather than decisions:
+Their earth came from a photograph, and a faithful trace traces the
+photograph's noise along with the drawing: white specks across the continents,
+a second darker blue shading one side, and a pale seam wherever two traced
+colours met along the same blurred edge.
 
-- the scatter of white dots across the continents
-- the dark flecks along the coastlines
-- the second, darker blue shading one side of the globe
+Chasing those one at a time made it worse each time. So the globe is not
+traced as a picture. The ocean is drawn as what it is — a circle — and the
+continents are laid on top of it, with their coastlines smoothed enough to
+lose the pixel chatter and not enough to lose their shape. Nothing can show
+between the two because there is nothing between them.
 
-Nothing that was drawn on purpose was touched. The threshold for "this is
-noise" is set per layer, and it is high on the navy because everything real in
-that layer — the eye outline, the whole word — is enormous, while everything
-the photograph left behind there is tiny.
-
-One more thing had to be dealt with. Each colour is traced on its own, so two
-colours that touch in the artwork end up as two outlines fitted to opposite
-sides of the same blurred edge — and the blur between them, belonging to
-neither, showed through as a white seam around every continent. Each layer now
-reaches three quarters of a pixel under the one drawn after it, and only into
-pixels that layer will cover: enough to close the seam, and never far enough
-to peek out past an outline into the white of the eye.
+Everything else is still followed edge for edge: the eye outline with its
+uneven lids, the two reflections beside the earth, every letter of the word.
 
 ## Two things worth knowing
 

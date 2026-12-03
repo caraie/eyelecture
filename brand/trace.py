@@ -1,20 +1,22 @@
 """
-Their logo, traced to vector. The same drawing, at any size.
+Their logo, rebuilt as vector. The same drawing, at any size.
 
-What this is not: a redraw. Nothing here decides what the logo should look
-like. It separates the artwork into its own four colours, follows the edge of
-each one, and writes those edges out as paths. Wobbles, uneven lids, the two
-little reflections beside the earth — all of it comes through, because the
-tracer has no opinion about any of it.
+Not a redesign. Nothing here decides what the logo should look like; it reads
+what is in their file and writes it out as shapes.
 
-What it fixes is the thing a 1024 px JPEG cannot fix by being resized: the
-compression halo around the dark edges, and the fact that it goes soft the
-moment it is printed at any size.
+The globe is the one place where it does not simply follow the edge. Their
+earth came from a photograph, and tracing it faithfully meant tracing the
+photograph's noise with it: white specks across the continents, a second
+darker blue down one side, and a pale seam wherever two traced colours met
+along the same blurred edge. So the ocean is drawn as what it is — a circle —
+and the continents are laid on top of it. Nothing can show between them
+because there is nothing between them.
 
     python3 trace.py
 """
 
 import os
+from collections import deque
 
 import numpy as np
 import potrace
@@ -24,20 +26,19 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SOURCE = os.path.join(HERE, "original", "eyelecture-original.jpg")
 OUT = os.path.join(HERE, "eyelecture-logo.svg")
 
-# Sampled from their file rather than chosen. Each is the centre of one of the
-# four clusters the artwork actually contains.
+# Sampled from their file rather than chosen.
 INK = {
-    "navy": (8, 25, 49),       # the outline and LECTURE
-    "blue": (7, 87, 205),      # EYE, and the ocean
+    "navy": (8, 25, 49),       # the eye outline, and LECTURE
+    "blue": (7, 87, 205),      # EYE, the two reflections, and the ocean
     "green": (113, 167, 70),   # the continents
 }
 PAPER = (252, 253, 253)
 
 # The colours that are not colours: every edge in a JPEG is a ramp between two
-# of the real ones, and a mid-grey ramp between navy and white sits closer to
-# the green than to either end of itself. Left to a plain nearest-colour match
-# that paints a green hairline along every dark edge. So the blends are named,
-# and each one is told which side of the edge it belongs to.
+# real ones, and a mid-grey ramp between navy and white sits closer to the
+# green than to either end of itself. Left to a plain nearest-colour match that
+# painted a green hairline along every dark edge. So the blends are named, and
+# each is told which side of the edge it belongs to.
 BLENDS = {
     (128, 126, 137): None,       # navy to paper, halfway
     (165, 184, 205): None,       # blue to paper, mostly paper
@@ -45,95 +46,69 @@ BLENDS = {
     (69, 91, 102): "navy",       # navy, barely lifted
     (87, 115, 156): "blue",      # blue, barely lifted
     (133, 175, 56): "green",     # the lighter edge of the continents
-    # The globe in the original was shaded: a second, darker blue down one
-    # side, left over from the photograph it was traced off. At logo size it
-    # reads as a smudge rather than as light, so it joins the ocean it is
-    # part of and the globe becomes one blue.
-    (24, 87, 170): "blue",
+    (24, 87, 170): "blue",       # the globe's shaded side, folded into the ocean
 }
 
-# Drawn back to front, so the outline sits over the fill it encloses rather
-# than being eaten by it.
+# Drawn back to front.
 ORDER = ["blue", "green", "navy"]
 
-# How big something has to be, at four times scale, before it counts as part
-# of the drawing. The navy layer gets a much higher bar than the rest: it holds
-# the eye outline and the whole word, which are enormous, and also the coastal
-# flecks the photograph left scattered over the continents, which are not
-# shapes anybody drew. Nothing legitimate in that layer is small — the smallest
-# real thing in it is the counter of the R.
-SPECK = {"blue": 260, "green": 260, "navy": 1400}
+# How big something has to be, at four times scale, before it counts as part of
+# the drawing rather than as something the compression invented. The navy bar
+# is high because everything real in that layer is enormous — the eye outline,
+# the whole word — and the coastal flecks the photograph left there are not.
+SPECK = {"blue": 260, "green": 900, "navy": 1400}
 
-# How far each layer reaches under the ones drawn after it. Three pixels at
-# four times scale is three quarters of one pixel of the original — enough to
-# close the seam, far too little to change a shape. The last layer grows by
-# nothing: there is nothing above it to hide the extra.
-GROW = {"blue": 3, "green": 3, "navy": 0}
+# How much each layer is allowed to be smoothed. potrace's own default is 0.2;
+# at 1.4 the coastlines keep their shape and lose the pixel-level chatter a
+# photograph leaves behind.
+SMOOTH = {"blue": 0.2, "green": 1.4, "navy": 0.2}
 
-# Four times up before tracing. The tracer follows a staircase of pixels; at
-# four times the size the staircase is four times finer and the curve it fits
-# is that much closer to the line somebody drew.
 UPSCALE = 4
 
 
 def nearest(pixels: np.ndarray) -> np.ndarray:
-    """
-    Which of the five colours each pixel is closest to.
-
-    The JPEG has smeared every edge into a gradient between two colours and
-    sprayed a halo of near-white around the dark ones. Snapping each pixel to
-    the nearest real colour is what throws that away: a pixel is either ink or
-    paper, and the halo is nothing else.
-    """
-    # int32, not int16: a squared channel difference reaches 65 025, which
-    # wraps negative in 16 bits and quietly files the white background as the
-    # darkest ink in the set.
+    """Which of the colours each pixel is, with the blends resolved."""
     colours = [PAPER] + [INK[name] for name in ORDER] + list(BLENDS)
-    # Where each entry ends up: 0 is paper, 1..4 are the inks, and every blend
-    # resolves to whichever of those it is part of.
     resolves = [0] + list(range(1, len(ORDER) + 1)) + [
         0 if ink is None else ORDER.index(ink) + 1 for ink in BLENDS.values()
     ]
 
+    # int32, not int16: a squared channel difference reaches 65 025, which
+    # wraps negative in 16 bits and quietly files the white background as the
+    # darkest ink in the set.
     palette = np.array(colours, dtype=np.int32)
     distance = ((pixels[:, :, None, :].astype(np.int32) - palette[None, None]) ** 2).sum(axis=3)
     return np.array(resolves, dtype=np.int32)[distance.argmin(axis=2)]
 
 
-def grow(mask: np.ndarray, by: int) -> np.ndarray:
-    """
-    Push a layer out by a few pixels.
+def component_containing(mask: np.ndarray, seeds: np.ndarray) -> np.ndarray:
+    """The one connected piece of `mask` that the seeds sit in."""
+    found = np.zeros_like(mask)
+    queue: deque = deque()
+    for y, x in zip(*np.where(seeds)):
+        if not found[y, x]:
+            found[y, x] = True
+            queue.append((int(y), int(x)))
 
-    Each colour is traced on its own, so two layers that touch in the artwork
-    end up as two outlines fitted to opposite sides of the same blurred edge —
-    and the blur between them, which belongs to neither, shows through as a
-    white seam. Growing every layer under the one above closes the seam from
-    below: the extra is covered by what is drawn on top of it, and all that
-    remains visible is that the two colours now meet.
-    """
-    if by <= 0:
-        return mask
-
-    grown = mask
-    for _ in range(by):
-        padded = np.pad(grown, 1, constant_values=False)
-        grown = (
-            padded[1:-1, 1:-1]
-            | padded[:-2, 1:-1] | padded[2:, 1:-1]
-            | padded[1:-1, :-2] | padded[1:-1, 2:]
-        )
-    return grown
+    height, width = mask.shape
+    while queue:
+        y, x = queue.popleft()
+        for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            ny, nx = y + dy, x + dx
+            if 0 <= ny < height and 0 <= nx < width and mask[ny, nx] and not found[ny, nx]:
+                found[ny, nx] = True
+                queue.append((ny, nx))
+    return found
 
 
-def paths_for(mask: np.ndarray, turdsize: int) -> str:
-    """One colour's region, as SVG path data."""
-    # Inverted on the way in: this potrace binding treats the zeros as the
-    # shape to follow, so handing it the mask the right way up traces the
-    # background and hands back the image border as the first contour.
+def paths_for(mask: np.ndarray, turdsize: int, opttolerance: float) -> str:
+    """One region, as SVG path data."""
+    # Inverted on the way in: this potrace binding follows the zeros, so a mask
+    # handed over the right way up traces the background instead.
     bitmap = potrace.Bitmap(~mask)
-    # turdsize drops speckles. How big a speckle is depends on the layer —
-    # see SPECK.
-    path = bitmap.trace(turdsize=turdsize, alphamax=1.0, opticurve=True, opttolerance=0.2)
+    path = bitmap.trace(
+        turdsize=turdsize, alphamax=1.0, opticurve=True, opttolerance=opttolerance
+    )
 
     out: list[str] = []
     for curve in path:
@@ -159,37 +134,60 @@ def paths_for(mask: np.ndarray, turdsize: int) -> str:
 def main() -> None:
     image = Image.open(SOURCE).convert("RGB")
 
-    # Trim the paper margin first, so the SVG's box is the artwork and not the
-    # whitespace that happened to be around it.
+    # Trim the paper margin, so the SVG's box is the artwork.
     quantised = nearest(np.asarray(image))
     rows = np.where((quantised != 0).any(axis=1))[0]
     cols = np.where((quantised != 0).any(axis=0))[0]
     pad = 2
-    box = (
-        max(int(cols[0]) - pad, 0),
-        max(int(rows[0]) - pad, 0),
-        min(int(cols[-1]) + 1 + pad, image.width),
-        min(int(rows[-1]) + 1 + pad, image.height),
+    image = image.crop(
+        (
+            max(int(cols[0]) - pad, 0),
+            max(int(rows[0]) - pad, 0),
+            min(int(cols[-1]) + 1 + pad, image.width),
+            min(int(rows[-1]) + 1 + pad, image.height),
+        )
     )
-    image = image.crop(box)
 
-    big = image.resize(
-        (image.width * UPSCALE, image.height * UPSCALE), Image.LANCZOS
-    )
+    big = image.resize((image.width * UPSCALE, image.height * UPSCALE), Image.LANCZOS)
     quantised = nearest(np.asarray(big))
 
-    layers = []
+    blue = quantised == ORDER.index("blue") + 1
+    green = quantised == ORDER.index("green") + 1
+
+    # The globe: the one piece of blue-and-green the continents sit in. Found
+    # by growing out from the green rather than by guessing at a box — the two
+    # reflections are blue as well, and they are not part of the earth.
+    globe = component_containing(blue | green, green)
+    ys, xs = np.where(globe)
+    cx = (xs.min() + xs.max() + 1) / 2
+    cy = (ys.min() + ys.max() + 1) / 2
+    # From the width rather than the height: the lids cut across the top and
+    # bottom of the earth, so only its width is a whole diameter.
+    radius = (xs.max() - xs.min() + 1) / 2
+
+    layers: list[str] = []
+
+    red, grn, blu = INK["blue"]
+    layers.append(
+        f'  <circle fill="#{red:02X}{grn:02X}{blu:02X}" '
+        f'cx="{cx / UPSCALE:.2f}" cy="{cy / UPSCALE:.2f}" r="{radius / UPSCALE:.2f}"/>'
+    )
+
+    grid_y, grid_x = np.ogrid[: quantised.shape[0], : quantised.shape[1]]
+    inside = ((grid_x - cx) ** 2 + (grid_y - cy) ** 2) <= radius ** 2
+
     for index, name in enumerate(ORDER, start=1):
         own = quantised == index
-        # Only into pixels that something drawn later will cover. Grown into
-        # paper instead, a layer peeks out past the outline above it — which
-        # is a worse fault than the seam it was fixing.
-        covered = np.isin(quantised, list(range(index + 1, len(ORDER) + 1)))
-        data = paths_for(own | (grow(own, GROW[name]) & covered), SPECK[name])
+        if name == "blue":
+            own = own & ~globe          # everything blue except the ocean
+        elif name == "green":
+            own = own & inside          # a continent cannot be off the earth
+
+        data = paths_for(own, SPECK[name], SMOOTH[name])
         if data:
-            red, green, blue = INK[name]
+            red, grn, blu = INK[name]
             layers.append(
-                f'  <path fill="#{red:02X}{green:02X}{blue:02X}" '
+                f'  <path fill="#{red:02X}{grn:02X}{blu:02X}" '
                 f'fill-rule="evenodd" d="{data}"/>'
             )
 
