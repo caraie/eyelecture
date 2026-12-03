@@ -64,6 +64,12 @@ ORDER = ["blue", "green", "navy"]
 # real thing in it is the counter of the R.
 SPECK = {"blue": 260, "green": 260, "navy": 1400}
 
+# How far each layer reaches under the ones drawn after it. Three pixels at
+# four times scale is three quarters of one pixel of the original — enough to
+# close the seam, far too little to change a shape. The last layer grows by
+# nothing: there is nothing above it to hide the extra.
+GROW = {"blue": 3, "green": 3, "navy": 0}
+
 # Four times up before tracing. The tracer follows a staircase of pixels; at
 # four times the size the staircase is four times finer and the curve it fits
 # is that much closer to the line somebody drew.
@@ -92,6 +98,31 @@ def nearest(pixels: np.ndarray) -> np.ndarray:
     palette = np.array(colours, dtype=np.int32)
     distance = ((pixels[:, :, None, :].astype(np.int32) - palette[None, None]) ** 2).sum(axis=3)
     return np.array(resolves, dtype=np.int32)[distance.argmin(axis=2)]
+
+
+def grow(mask: np.ndarray, by: int) -> np.ndarray:
+    """
+    Push a layer out by a few pixels.
+
+    Each colour is traced on its own, so two layers that touch in the artwork
+    end up as two outlines fitted to opposite sides of the same blurred edge —
+    and the blur between them, which belongs to neither, shows through as a
+    white seam. Growing every layer under the one above closes the seam from
+    below: the extra is covered by what is drawn on top of it, and all that
+    remains visible is that the two colours now meet.
+    """
+    if by <= 0:
+        return mask
+
+    grown = mask
+    for _ in range(by):
+        padded = np.pad(grown, 1, constant_values=False)
+        grown = (
+            padded[1:-1, 1:-1]
+            | padded[:-2, 1:-1] | padded[2:, 1:-1]
+            | padded[1:-1, :-2] | padded[1:-1, 2:]
+        )
+    return grown
 
 
 def paths_for(mask: np.ndarray, turdsize: int) -> str:
@@ -149,7 +180,12 @@ def main() -> None:
 
     layers = []
     for index, name in enumerate(ORDER, start=1):
-        data = paths_for(quantised == index, SPECK[name])
+        own = quantised == index
+        # Only into pixels that something drawn later will cover. Grown into
+        # paper instead, a layer peeks out past the outline above it — which
+        # is a worse fault than the seam it was fixing.
+        covered = np.isin(quantised, list(range(index + 1, len(ORDER) + 1)))
+        data = paths_for(own | (grow(own, GROW[name]) & covered), SPECK[name])
         if data:
             red, green, blue = INK[name]
             layers.append(

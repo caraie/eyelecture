@@ -56,6 +56,14 @@ noise" is set per layer, and it is high on the navy because everything real in
 that layer — the eye outline, the whole word — is enormous, while everything
 the photograph left behind there is tiny.
 
+One more thing had to be dealt with. Each colour is traced on its own, so two
+colours that touch in the artwork end up as two outlines fitted to opposite
+sides of the same blurred edge — and the blur between them, belonging to
+neither, showed through as a white seam around every continent. Each layer now
+reaches three quarters of a pixel under the one drawn after it, and only into
+pixels that layer will cover: enough to close the seam, and never far enough
+to peek out past an outline into the white of the eye.
+
 ## Two things worth knowing
 
 **A trace is a copy, not a recovery.** It reproduces what is in the JPEG,
