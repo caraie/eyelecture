@@ -73,6 +73,13 @@ export class QuizAttemptsService {
     });
   }
 
+  /** Reads progress without recording any. The overview page asks this. */
+  progress(lectureId: string): Observable<LectureProgress> {
+    return this.http.get<LectureProgress>(
+      `${this.api}/lectures/${lectureId}/progress`,
+    );
+  }
+
   markStarted(lectureId: string): Observable<LectureProgress> {
     return this.http.post<LectureProgress>(
       `${this.api}/lectures/${lectureId}/progress/started`,

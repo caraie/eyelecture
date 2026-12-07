@@ -24,32 +24,30 @@
   }
 }
 
-.switcher {
-  margin-bottom: var(--sp-3);
+.stage-title {
+  margin: 0 0 var(--sp-3);
 }
 
-/* ---- The stage (EYE-44, EYE-45) ----
-   The player, and a panel beside it that folds away. Folded, the video has the
-   whole width; that is the point of the fold, so the grid collapses to one
-   column rather than leaving a gap where the panel was. */
-.stage {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 320px;
-  gap: var(--sp-4);
-  align-items: stretch;
+/* One row above the stage: the switcher on the left, every tool behind one
+   button on the right. See EYE-50. */
+.stage-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-3);
 
-  &.solo {
-    grid-template-columns: minmax(0, 1fr);
+  .spacer {
+    flex: 1;
   }
+}
 
+/* ---- The stage (EYE-45, EYE-48) ----
+   The material, the whole width. The panel that used to sit beside it held the
+   objectives, and the objectives belong on the overview — read before you
+   start, not out of the corner of an eye while a video plays. */
+.stage {
   .screen {
     min-width: 0;
-  }
-
-  /* One column under a tablet: a 320px panel beside a video on a phone leaves
-     two things too narrow to use instead of one that works. */
-  @media (max-width: 1000px) {
-    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -66,11 +64,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--sp-3);
-}
-
-.sheet-tools {
-  display: flex;
-  justify-content: flex-end;
 }
 
 .video-frame {
@@ -90,148 +83,23 @@
   height: 100%;
 }
 
-/* ---- The panel ---- */
-.panel {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  /* Never taller than the player beside it, so the page below does not start
-     at a different height depending on how long the objectives are. */
-  max-height: 100%;
-  border: 1px solid var(--md-sys-color-outline-variant);
-  border-radius: var(--md-sys-shape-corner-lg);
-  background: var(--md-sys-color-surface);
-  overflow: hidden;
-
-  @media (max-width: 1000px) {
-    max-height: 420px;
-  }
-}
-
-.p-head {
-  flex: none;
-  margin: 0;
-  padding: 10px var(--sp-4);
-  border-bottom: 1px solid var(--md-sys-color-outline-variant);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-  color: var(--md-sys-color-on-surface-muted);
-}
-
-.p-body {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  padding: var(--sp-4);
-}
-
-.stage-tools {
+/* The end of the lecture, and the way on to the quiz. */
+.finish-row {
   display: flex;
   align-items: center;
   gap: var(--sp-2);
   flex-wrap: wrap;
-  margin: var(--sp-3) 0 var(--sp-5);
+  margin: var(--sp-5) 0 var(--sp-4);
 
   .spacer {
     flex: 1;
   }
-
-  .on {
-    border-color: var(--md-sys-color-primary);
-    color: var(--md-sys-color-primary);
-  }
 }
 
-/* ---- What the lecture is ---- */
-/* Above the stage, not below it: a reader who has to scroll past the video to
-   find out what they are watching is being shown the answer after the
-   question. */
-.about {
-  margin-bottom: var(--sp-4);
-
-  .el-headline {
-    margin: 0 0 var(--sp-1);
-  }
-}
-
-.doing-row {
-  margin-top: var(--sp-4);
-}
-
-.by {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 0;
-  font-size: 14px;
-  color: var(--md-sys-color-on-surface-variant);
-
-  .who {
-    color: var(--md-sys-color-on-surface);
-    font-weight: 500;
-  }
-
-  .sep {
-    color: var(--md-sys-color-outline);
-  }
-
-  .muted {
-    font-style: italic;
-  }
-}
-
-.more {
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--md-sys-color-on-surface-variant);
-  cursor: pointer;
-
-  &:hover {
-    background: var(--md-sys-color-surface-container);
-  }
-
-  mat-icon {
-    font-size: 20px;
-    width: 20px;
-    height: 20px;
-  }
-}
-
-.about-more {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  gap: var(--sp-1) var(--sp-4);
-  margin: var(--sp-3) 0 0;
-  padding: var(--sp-4);
-  border: 1px solid var(--md-sys-color-outline-variant);
-  border-radius: var(--md-sys-shape-corner-lg);
-  background: var(--md-sys-color-surface);
-  font-size: 13.5px;
-
-  dt {
-    color: var(--md-sys-color-on-surface-muted);
-  }
-
-  dd {
-    margin: 0;
-  }
-}
-
-.doing {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
-  flex-wrap: wrap;
-  margin-top: var(--sp-4);
+.big {
+  height: 48px;
+  padding: 0 var(--sp-6);
+  font-size: 15px;
 }
 
 .read {
@@ -249,51 +117,9 @@
   }
 }
 
-.q-note {
-  font-size: 12.5px;
-  color: var(--md-sys-color-on-surface-variant);
-}
-
-/* ---- Below ---- */
-.objectives {
-  margin: 0;
-  padding-left: 1.1em;
-  line-height: 1.7;
-  font-size: 14px;
-
-  li {
-    margin-bottom: var(--sp-2);
-  }
-}
-
-.muted {
-  color: var(--md-sys-color-on-surface-muted);
-  font-style: italic;
-  font-size: 14px;
-}
-
-.no-video {
-  margin-bottom: var(--sp-4);
-
-  .el-title {
-    margin: 0 0 var(--sp-2);
-  }
-}
-
-.slides-tools {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: var(--sp-4);
-}
-
-el-slide-viewer {
-  display: block;
-  margin-top: var(--sp-4);
-}
-
+el-slide-viewer,
 el-transcript-panel {
   display: block;
-  margin-top: var(--sp-4);
 }
 
 .t-msg {

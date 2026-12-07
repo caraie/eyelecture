@@ -1,104 +1,83 @@
 @if (loading()) {
   <div class="state"><mat-spinner diameter="28" /></div>
 } @else if (lecture(); as lecture) {
-  <!-- A draft is not in the bank, so sending them there would be sending them
-       to a list this lecture is not on. -->
-  <a
-    class="back"
-    [routerLink]="lecture.status === 'draft' ? '/app/lectures/mine' : '/app/lectures'"
-  >
+  <a class="back" [routerLink]="['/app/lectures', lecture.id]">
     <mat-icon>arrow_back</mat-icon>
-    {{ lecture.status === 'draft' ? 'Your lectures' : 'Lecture bank' }}
+    Overview
   </a>
 
-  <header class="about">
-    <h1 class="el-headline">{{ lecture.title }}</h1>
+  <!-- The title stays over the stage: a reader who has to look past the video
+       to find out what they are watching is being shown the answer after the
+       question. Everything else about the lecture is on the overview. -->
+  <h1 class="el-headline stage-title">{{ lecture.title }}</h1>
 
-    <!-- Read without clicking anything. Who wrote a lecture is the first
-         question anybody has about it. -->
-    <p class="by">
-      @if (lecture.authorName) {
-        <span class="who">{{ lecture.authorName }}</span>
-      } @else {
-        <span class="muted">No author named</span>
-      }
-      @if (credited().length) {
-        <span class="sep">·</span>
-        with
-        @for (person of credited(); track person.id; let last = $last) {
-          {{ person.name }}{{ last ? '' : ', ' }}
+  <!-- One bar: which part of the lecture is on the stage, and one button for
+       everything you can do to it. The row of separate outlined buttons that
+       used to sit under the stage is gone, and so is the Full screen button —
+       the player's own controls have had one all along. See EYE-50. -->
+  <div class="stage-bar">
+    @if (views().length > 1) {
+      <div class="el-segmented switcher">
+        @for (option of views(); track option) {
+          <button
+            type="button"
+            [class.on]="view() === option"
+            (click)="view.set(option)"
+          >
+            <mat-icon>{{ viewIcons[option] }}</mat-icon>
+            {{ viewLabels[option] }}
+          </button>
         }
-      }
-      @if (lecture.publishedAt) {
-        <span class="sep">·</span>
-        {{ lecture.publishedAt | date: 'longDate' }}
-      }
-      @if (lecture.status === 'draft') {
-        <span class="el-badge el-badge-neutral">Draft</span>
-      }
-
-      <button
-        type="button"
-        class="more"
-        [attr.aria-expanded]="detailsOpen()"
-        [attr.aria-label]="detailsOpen() ? 'Hide the details' : 'More about this lecture'"
-        (click)="detailsOpen.set(!detailsOpen())"
-      >
-        <mat-icon>{{ detailsOpen() ? 'expand_less' : 'expand_more' }}</mat-icon>
-      </button>
-    </p>
-
-    @if (detailsOpen()) {
-      <dl class="about-more">
-        @if (lecture.institutionName) {
-          <dt>Institution</dt>
-          <dd>{{ lecture.institutionName }}</dd>
-        }
-        @if (lecture.createdByName) {
-          <dt>Filed by</dt>
-          <dd>{{ lecture.createdByName }}</dd>
-        }
-        <dt>Published</dt>
-        <dd>
-          @if (lecture.publishedAt) {
-            {{ lecture.publishedAt | date: 'longDate' }}
-          } @else {
-            Not published yet
-          }
-        </dd>
-        @if (hasTranscript()) {
-          <dt>Transcript</dt>
-          <dd>{{ cues().length }} lines</dd>
-        }
-      </dl>
+      </div>
     }
 
-  </header>
+    <span class="spacer"></span>
 
-  <!-- Three ways of taking the same lecture, so they share one place and this
-       says which one you are looking at. Absent when the lecture has only one
-       of them: a control that cannot be changed is furniture. See EYE-45. -->
-  @if (views().length > 1) {
-    <div class="el-segmented switcher">
-      @for (option of views(); track option) {
-        <button
-          type="button"
-          [class.on]="view() === option"
-          (click)="view.set(option)"
-        >
-          <mat-icon>{{ viewIcons[option] }}</mat-icon>
-          {{ viewLabels[option] }}
+    <button
+      mat-icon-button
+      type="button"
+      aria-label="Lecture tools"
+      [matMenuTriggerFor]="tools"
+    >
+      <mat-icon>more_vert</mat-icon>
+    </button>
+
+    <mat-menu #tools="matMenu">
+      @if (view() === 'video' && cues().length) {
+        <button mat-menu-item type="button" (click)="captionsOn.set(!captionsOn())">
+          <mat-icon>closed_caption</mat-icon>
+          {{ captionsOn() ? 'Turn captions off' : 'Turn captions on' }}
         </button>
       }
-    </div>
-  }
 
-  <section class="stage" [class.solo]="!viewMode.panel()">
+      <button mat-menu-item type="button" (click)="viewMode.toggle()">
+        <mat-icon>{{ viewMode.wide() ? 'close_fullscreen' : 'open_in_full' }}</mat-icon>
+        {{ viewMode.wide() ? 'Normal width' : 'Wide layout' }}
+      </button>
+
+      <!-- The deck as it was uploaded, so a teacher can edit it and present it
+           to their own residents. See EYE-35. -->
+      @if (hasSlides()) {
+        <button mat-menu-item type="button" (click)="downloadSlides()">
+          <mat-icon>download</mat-icon>
+          Download the slides
+        </button>
+      }
+      @if (cues().length) {
+        <button mat-menu-item type="button" (click)="downloadTranscript()">
+          <mat-icon>download</mat-icon>
+          Download the transcript
+        </button>
+      }
+    </mat-menu>
+  </div>
+
+  <section class="stage">
     <div class="screen">
       <!-- Kept in the DOM rather than switched out: destroying the player to
            show the slides would lose where the reader was in the lecture. -->
       @if (hasVideo()) {
-        <div class="video-frame" [class.away]="view() !== 'video'" #videoFrame>
+        <div class="video-frame" [class.away]="view() !== 'video'">
           @if (videoUrl(); as url) {
             <!-- preload="none": the player is here to be pressed, not to start
                  downloading a lecture-length video on the chance. -->
@@ -143,15 +122,6 @@
           } @else {
             <div class="state"><mat-spinner diameter="24" /></div>
           }
-
-          <div class="sheet-tools">
-            <!-- The deck as it was uploaded, so a teacher can edit it and
-                 present it to their own residents. See EYE-35. -->
-            <button mat-stroked-button type="button" (click)="downloadSlides()">
-              <mat-icon>download</mat-icon>
-              Download the slides
-            </button>
-          </div>
         </div>
       }
 
@@ -163,9 +133,8 @@
             <el-transcript-panel
               [cues]="cues()"
               [at]="at()"
-              [canDownload]="true"
+              [canDownload]="false"
               (seek)="seekTo($event)"
-              (download)="downloadTranscript()"
             />
           } @else {
             <div class="state"><mat-spinner diameter="24" /></div>
@@ -173,99 +142,30 @@
         </div>
       }
     </div>
-
-    @if (viewMode.panel()) {
-      <aside class="panel">
-        <p class="p-head">Objectives</p>
-        <div class="p-body">
-          @if (lecture.objectives.length) {
-            <ul class="objectives">
-              @for (line of lecture.objectives; track $index) {
-                <li>{{ line }}</li>
-              }
-            </ul>
-          } @else {
-            <p class="muted">No objectives were written for this lecture.</p>
-          }
-        </div>
-      </aside>
-    }
   </section>
 
-  <div class="stage-tools">
-    <button mat-stroked-button type="button" (click)="viewMode.togglePanel()">
-      <mat-icon>{{ viewMode.panel() ? 'right_panel_close' : 'right_panel_open' }}</mat-icon>
-      {{ viewMode.panel() ? 'Hide the panel' : 'Show the panel' }}
-    </button>
-
-    @if (view() === 'video') {
-      @if (cues().length) {
-        <button
-          mat-stroked-button
-          type="button"
-          [class.on]="captionsOn()"
-          (click)="captionsOn.set(!captionsOn())"
-        >
-          <mat-icon>closed_caption</mat-icon>
-          {{ captionsOn() ? 'Captions on' : 'Captions off' }}
-        </button>
-      }
-
-      @if (hasVideo()) {
-        <button mat-stroked-button type="button" (click)="goFullscreen()">
-          <mat-icon>fullscreen</mat-icon>
-          Full screen
-        </button>
-      }
+  <!-- The way out of the lecture and on to the post-lecture quiz. One button:
+       finishing and being asked the questions are the same decision. -->
+  <div class="finish-row">
+    @if (canEdit()) {
+      <a mat-stroked-button [routerLink]="['/app/lectures/edit', lecture.id]">
+        <mat-icon>edit</mat-icon>
+        Edit
+      </a>
     }
 
     <span class="spacer"></span>
 
-    <!-- Not full screen: the stage and the controls stay, the navigation goes. -->
-    <button
-      mat-stroked-button
-      type="button"
-      [attr.aria-pressed]="viewMode.wide()"
-      (click)="viewMode.toggle()"
-    >
-      <mat-icon>{{ viewMode.wide() ? 'close_fullscreen' : 'open_in_full' }}</mat-icon>
-      {{ viewMode.wide() ? 'Normal width' : 'Wide' }}
-    </button>
+    @if (completed() && !offersPostQuiz()) {
+      <span class="read">
+        <mat-icon>check_circle</mat-icon>
+        Finished
+      </span>
+    } @else {
+      <button mat-flat-button type="button" class="big" (click)="finish()">
+        {{ offersPostQuiz() ? 'Finish and take the quiz' : 'Finish the lecture' }}
+        <mat-icon iconPositionEnd>arrow_forward</mat-icon>
+      </button>
+    }
   </div>
-
-  <section class="doing-row">
-    <div class="doing">
-      @if (canEdit()) {
-        <a mat-stroked-button [routerLink]="['/app/lectures/edit', lecture.id]">
-          <mat-icon>edit</mat-icon>
-          Edit
-        </a>
-      }
-
-      @if (completed()) {
-        <span class="read">
-          <mat-icon>check_circle</mat-icon>
-          Marked as read
-        </span>
-      } @else {
-        <button mat-stroked-button type="button" (click)="markCompleted()">
-          Mark as read
-        </button>
-      }
-
-      @if (hasQuiz()) {
-        <a mat-flat-button [routerLink]="['/app/lectures', lecture.id, 'quiz']">
-          <mat-icon>quiz</mat-icon>
-          Take the quiz
-        </a>
-        <span class="q-note">
-          @if (completed()) {
-            It will count as a post-lecture attempt.
-          } @else {
-            Take it now and it counts as pre-lecture.
-          }
-        </span>
-      }
-    </div>
-  </section>
 }

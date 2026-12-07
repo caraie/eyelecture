@@ -45,6 +45,17 @@ export class LectureProgressService {
     return this.progress.save(row);
   }
 
+  /**
+   * Where they are, without touching anything.
+   *
+   * The overview page needs this: it has to know whether to say Start,
+   * Continue or Review, and opening the overview is not opening the lecture —
+   * `start()` would record a reading that never happened.
+   */
+  async read(lectureId: string, learner: User): Promise<LectureProgress | null> {
+    return this.find(lectureId, learner.id);
+  }
+
   async hasCompleted(lectureId: string, learner: User): Promise<boolean> {
     const row = await this.find(lectureId, learner.id);
     return row?.completedAt !== null && row?.completedAt !== undefined;

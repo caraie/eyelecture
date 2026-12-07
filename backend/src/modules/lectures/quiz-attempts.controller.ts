@@ -58,6 +58,19 @@ export class QuizAttemptsController {
     return attempt ? QuizAttemptDto.from(attempt) : null;
   }
 
+  @Get('lectures/:lectureId/progress')
+  @ApiOperation({ summary: 'How far you have got, without recording anything' })
+  async progressFor(
+    @Param('lectureId', ParseUUIDPipe) lectureId: string,
+    @CurrentUser() user: User,
+  ): Promise<{ startedAt: Date | null; completedAt: Date | null }> {
+    const row = await this.progress.read(lectureId, user);
+    return {
+      startedAt: row?.startedAt ?? null,
+      completedAt: row?.completedAt ?? null,
+    };
+  }
+
   @Post('lectures/:lectureId/progress/started')
   @ApiOperation({ summary: 'Opened the lecture' })
   async started(

@@ -160,6 +160,17 @@ export const routes: Routes = [
           ),
       },
       {
+        // The lecture itself. ':id' alone is the overview it is reached from —
+        // see EYE-47 — so the material has a route of its own and "I am in the
+        // lecture" is a place rather than a state of one page.
+        path: 'lectures/:id/learn',
+        title: 'Lecture · EyeLecture',
+        loadComponent: () =>
+          import('./features/lectures/lecture-detail.component').then(
+            (m) => m.LectureDetailComponent,
+          ),
+      },
+      {
         path: 'activity',
         title: 'My activity · EyeLecture',
         loadComponent: () =>
@@ -179,8 +190,8 @@ export const routes: Routes = [
         path: 'lectures/:id',
         title: 'Lecture · EyeLecture',
         loadComponent: () =>
-          import('./features/lectures/lecture-detail.component').then(
-            (m) => m.LectureDetailComponent,
+          import('./features/lectures/lecture-overview.component').then(
+            (m) => m.LectureOverviewComponent,
           ),
       },
       {

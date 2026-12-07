@@ -50,6 +50,20 @@ export class TakeQuizComponent {
   readonly phaseLabels = QUIZ_PHASE_LABELS;
 
   readonly lectureId = this.route.snapshot.paramMap.get('id') ?? '';
+
+  /**
+   * Set when the quiz is a step of the lecture rather than a page somebody
+   * navigated to on purpose: 'pre' on the way in, 'post' on the way out.
+   *
+   * It changes two things and no more — a Skip appears, and finishing carries
+   * on to wherever the reader was going instead of dropping them here. The
+   * attempt itself is identical either way, and the server still decides which
+   * phase it counts as; this flag is about the door, not the marking. See
+   * EYE-49.
+   */
+  readonly flow = this.route.snapshot.queryParamMap.get('flow');
+  readonly inFlow = this.flow === 'pre' || this.flow === 'post';
+
   readonly loading = signal(true);
   readonly busy = signal(false);
   readonly attempt = signal<QuizAttempt | null>(null);
@@ -109,8 +123,43 @@ export class TakeQuizComponent {
       error: (error: unknown) => {
         this.busy.set(false);
         this.notify.showHttpError(error, 'Could not start that quiz');
-        void this.router.navigate(['/app/lectures', this.lectureId]);
+        // Mid-flow, a quiz that will not start is not a reason to stop the
+        // reader: carry on to where they were going.
+        if (this.inFlow) this.onward();
+        else void this.router.navigate(['/app/lectures', this.lectureId]);
       },
+    });
+  }
+
+  /** Where the flow goes next: into the lecture, or back out to its front. */
+  onward(): void {
+    void this.router.navigate(
+      this.flow === 'pre'
+        ? ['/app/lectures', this.lectureId, 'learn']
+        : ['/app/lectures', this.lectureId],
+    );
+  }
+
+  /**
+   * Not for me, thanks.
+   *
+   * The attempt that was opened on the way in is thrown away rather than left
+   * sitting: an unsubmitted attempt blocks the next one, so a skipped pre-test
+   * would otherwise greet them with "you left this quiz unfinished" when they
+   * came to take it for real.
+   */
+  skip(): void {
+    const attempt = this.attempt();
+    if (!attempt || attempt.submittedAt) {
+      this.onward();
+      return;
+    }
+
+    this.api.discard(attempt.id).subscribe({
+      next: () => this.onward(),
+      // Still move on. Leaving them on a quiz they said no to, because the
+      // tidying up failed, would be the worse answer.
+      error: () => this.onward(),
     });
   }
 

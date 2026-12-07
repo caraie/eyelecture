@@ -1,0 +1,127 @@
+@if (loading()) {
+  <div class="state"><mat-spinner diameter="28" /></div>
+} @else if (lecture(); as lecture) {
+  <!-- A draft is not in the bank, so sending them there would be sending them
+       to a list this lecture is not on. -->
+  <a
+    class="back"
+    [routerLink]="lecture.status === 'draft' ? '/app/lectures/mine' : '/app/lectures'"
+  >
+    <mat-icon>arrow_back</mat-icon>
+    {{ lecture.status === 'draft' ? 'Your lectures' : 'Lecture bank' }}
+  </a>
+
+  <article class="el-card front">
+    @if (lecture.tileUrl) {
+      <div class="hero"><img [src]="lecture.tileUrl" alt="" /></div>
+    }
+
+    <div class="front-body">
+      <header class="head">
+        <h1 class="el-headline">{{ lecture.title }}</h1>
+
+        <p class="by">
+          @if (lecture.authorName) {
+            <span class="who">{{ lecture.authorName }}</span>
+          } @else {
+            <span class="muted">No author named</span>
+          }
+          @if (credited().length) {
+            <span class="sep">·</span>
+            with
+            @for (person of credited(); track person.id; let last = $last) {
+              {{ person.name }}{{ last ? '' : ', ' }}
+            }
+          }
+          @if (lecture.institutionName) {
+            <span class="sep">·</span>
+            {{ lecture.institutionName }}
+          }
+          @if (lecture.publishedAt) {
+            <span class="sep">·</span>
+            {{ lecture.publishedAt | date: 'longDate' }}
+          }
+          @if (lecture.status === 'draft') {
+            <span class="el-badge el-badge-neutral">Draft</span>
+          }
+        </p>
+      </header>
+
+      <!-- What they are about to spend half an hour on, before they spend it. -->
+      <div class="marks">
+        @if (hasVideo()) {
+          <span class="chip"><mat-icon>play_circle</mat-icon> Video</span>
+        }
+        @if (hasSlides()) {
+          <span class="chip"><mat-icon>slideshow</mat-icon> Slides</span>
+        }
+        @if (hasTranscript()) {
+          <span class="chip"><mat-icon>subject</mat-icon> Transcript</span>
+        }
+        @if (hasQuiz()) {
+          <span class="chip">
+            <mat-icon>quiz</mat-icon>
+            {{ lecture.questionCount }}
+            {{ lecture.questionCount === 1 ? 'question' : 'questions' }}
+          </span>
+        }
+      </div>
+
+      <section class="aims">
+        <h2 class="el-title">What you should get out of it</h2>
+        @if (lecture.objectives.length) {
+          <ul class="objectives">
+            @for (line of lecture.objectives; track $index) {
+              <li>{{ line }}</li>
+            }
+          </ul>
+        } @else {
+          <p class="muted">No objectives were written for this lecture.</p>
+        }
+      </section>
+
+      <div class="go">
+        <button mat-flat-button type="button" class="big" (click)="begin()">
+          {{ callToAction() }}
+          <mat-icon iconPositionEnd>arrow_forward</mat-icon>
+        </button>
+
+        @if (completed()) {
+          <span class="read">
+            <mat-icon>check_circle</mat-icon>
+            Finished {{ completedAt() | date: 'longDate' }}
+          </span>
+        } @else if (started()) {
+          <span class="read in-progress">
+            <mat-icon>schedule</mat-icon>
+            In progress
+          </span>
+        } @else if (offersPreQuiz()) {
+          <span class="note">
+            It opens with a short pre-lecture quiz. You can skip it.
+          </span>
+        }
+      </div>
+
+      @if (canEdit() || (completed() && offersPostQuiz())) {
+        <div class="side-doors">
+          @if (completed() && offersPostQuiz()) {
+            <a
+              mat-stroked-button
+              [routerLink]="['/app/lectures', lecture.id, 'quiz']"
+            >
+              <mat-icon>quiz</mat-icon>
+              Take the quiz again
+            </a>
+          }
+          @if (canEdit()) {
+            <a mat-stroked-button [routerLink]="['/app/lectures/edit', lecture.id]">
+              <mat-icon>edit</mat-icon>
+              Edit
+            </a>
+          }
+        </div>
+      }
+    </div>
+  </article>
+}

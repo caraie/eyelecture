@@ -1,7 +1,6 @@
 import { Injectable, effect, signal } from '@angular/core';
 
 const WIDE_KEY = 'eyelecture.wideMode';
-const PANEL_KEY = 'eyelecture.lecturePanel';
 
 /**
  * Whether the reader has asked for the width.
@@ -19,26 +18,12 @@ const PANEL_KEY = 'eyelecture.lecturePanel';
 export class ViewModeService {
   readonly wide = signal(this.read(WIDE_KEY, false));
 
-  /**
-   * Whether the panel beside the player is open.
-   *
-   * Open to begin with: the objectives are what answers "is this the lecture I
-   * want?", and somebody who has not asked for the width should be shown them
-   * rather than have to go looking. Closed, the video takes the whole width.
-   */
-  readonly panel = signal(this.read(PANEL_KEY, true));
-
   constructor() {
     effect(() => this.write(WIDE_KEY, this.wide()));
-    effect(() => this.write(PANEL_KEY, this.panel()));
   }
 
   toggle(): void {
     this.wide.update((wide) => !wide);
-  }
-
-  togglePanel(): void {
-    this.panel.update((open) => !open);
   }
 
   private write(key: string, value: boolean): void {

@@ -143,6 +143,15 @@ export class LectureBankComponent {
     return lecture.assets.some((asset) => asset.kind === 'video');
   }
 
+  /**
+   * Slides are optional, and the chip used to be printed on every card whether
+   * the lecture had any or not — so it said nothing, and said it wrongly. See
+   * EYE-51.
+   */
+  hasSlides(lecture: Lecture): boolean {
+    return lecture.assets.some((asset) => asset.kind === 'presentation');
+  }
+
   load(): void {
     this.loading.set(true);
     this.sectionsError.set(null);

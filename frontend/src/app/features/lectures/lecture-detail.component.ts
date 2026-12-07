@@ -7,11 +7,11 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { DatePipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
+import { MatMenuModule } from '@angular/material/menu';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { LecturesService } from '../../core/services/lectures.service';
 import { QuizAttemptsService } from '../../core/services/quiz-attempts.service';
@@ -27,12 +27,12 @@ import { TranscriptPanelComponent } from './transcript-panel.component';
 import { Cue, parseTranscript } from './transcript';
 
 /**
- * One lecture, as a learner meets it.
+ * The lecture itself: the material, and nothing else.
  *
- * The video is first and takes the width it is given; everything that
- * describes the lecture sits under it, where it is read once and then not
- * looked at again. The objectives are in a panel beside the player that folds
- * away, so somebody who wants the whole width can have it. See EYE-44.
+ * This is the middle of the journey, not the whole of it. What the lecture is
+ * about, who wrote it and what it should teach you are on the overview the
+ * reader came through; here the stage takes the whole width and the only
+ * decisions are which part to look at and when to be done. See EYE-48.
  *
  * The video, the slides and the transcript share one stage and a switcher says
  * which is on it — tabs belong over panes of a page, not over three views of
@@ -48,10 +48,10 @@ import { Cue, parseTranscript } from './transcript';
   selector: 'el-lecture-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    DatePipe,
     RouterLink,
     MatIconModule,
     MatButtonModule,
+    MatMenuModule,
     MatProgressSpinnerModule,
     SlideViewerComponent,
     TranscriptPanelComponent,
@@ -61,6 +61,7 @@ import { Cue, parseTranscript } from './transcript';
 })
 export class LectureDetailComponent {
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly http = inject(HttpClient);
   private readonly api = inject(LecturesService);
   private readonly attempts = inject(QuizAttemptsService);
@@ -76,7 +77,6 @@ export class LectureDetailComponent {
   /** Drives the big play button. True until the video is actually running. */
   readonly videoPaused = signal(true);
   readonly completedAt = signal<string | null>(null);
-  readonly detailsOpen = signal(false);
 
   /** Which of the lecture's parts the stage is showing. */
   readonly view = signal<LectureView>('video');
@@ -98,7 +98,6 @@ export class LectureDetailComponent {
   readonly transcriptError = signal<string | null>(null);
 
   readonly player = viewChild<ElementRef<HTMLVideoElement>>('player');
-  readonly videoFrame = viewChild<ElementRef<HTMLElement>>('videoFrame');
 
   private has(kind: LectureAssetKind): boolean {
     return (this.lecture()?.assets ?? []).some((asset) => asset.kind === kind);
@@ -108,6 +107,11 @@ export class LectureDetailComponent {
   readonly hasSlides = computed(() => this.has('presentation'));
   readonly hasTranscript = computed(() => this.has('transcript'));
   readonly hasQuiz = computed(() => (this.lecture()?.questionCount ?? 0) > 0);
+
+  /** Whether finishing leads into a quiz or straight back to the overview. */
+  readonly offersPostQuiz = computed(
+    () => this.hasQuiz() && this.lecture()?.quizAvailability !== 'pre',
+  );
 
   /** The parts this lecture actually has, in the order they are offered. */
   readonly views = computed<LectureView[]>(() =>
@@ -149,14 +153,6 @@ export class LectureDetailComponent {
     );
   });
 
-  /**
-   * Co-authors a reader should see. An outstanding invitation is left out:
-   * being written to is not the same as being credited, and a learner has no
-   * business knowing who the author asked.
-   */
-  readonly credited = computed(() =>
-    (this.lecture()?.coAuthors ?? []).filter((person) => !person.invited),
-  );
   readonly completed = computed(() => this.completedAt() !== null);
 
   constructor() {
@@ -263,10 +259,6 @@ export class LectureDetailComponent {
     void player.play();
   }
 
-  goFullscreen(): void {
-    void this.videoFrame()?.nativeElement.requestFullscreen?.();
-  }
-
   downloadSlides(): void {
     const lecture = this.lecture();
     if (lecture) this.save(this.api.fileDownloadUrl(lecture.id, 'presentation'));
@@ -317,22 +309,44 @@ export class LectureDetailComponent {
   }
 
   /**
-   * Saying they are done. This is what makes a later quiz attempt a
-   * post-lecture one, which is why it is a deliberate click rather than
-   * something inferred from reaching the end of the video.
+   * Done with the material.
+   *
+   * Still a deliberate click rather than something inferred from reaching the
+   * end of the video — a reader who skims the slides and never presses play
+   * has finished the lecture just as much — and it is what makes the quiz that
+   * follows a post-lecture attempt.
+   *
+   * The move onward does not wait on the save being acknowledged for its
+   * decision, but it does wait: the quiz's phase is read from the same record,
+   * so leaving before it is written would ask the post-lecture questions and
+   * file them as pre-lecture ones.
    */
-  markCompleted(): void {
+  finish(): void {
     const lecture = this.lecture();
-    if (!lecture || this.completed()) return;
+    if (!lecture) return;
+
+    const onward = (): void => {
+      if (this.offersPostQuiz()) {
+        void this.router.navigate(['/app/lectures', lecture.id, 'quiz'], {
+          queryParams: { flow: 'post' },
+        });
+      } else {
+        void this.router.navigate(['/app/lectures', lecture.id]);
+      }
+    };
+
+    if (this.completed()) {
+      onward();
+      return;
+    }
 
     this.attempts.markCompleted(lecture.id).subscribe({
       next: (progress) => {
         this.completedAt.set(progress.completedAt);
-        this.notify.success('Marked as read');
+        onward();
       },
       error: (error: unknown) =>
         this.notify.showHttpError(error, 'Could not save that'),
     });
   }
-
 }

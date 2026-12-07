@@ -200,7 +200,9 @@
                 }
               </p>
               <div class="marks">
-                <span class="chip"><mat-icon>picture_as_pdf</mat-icon> Slides</span>
+                @if (hasSlides(lecture)) {
+                  <span class="chip"><mat-icon>picture_as_pdf</mat-icon> Slides</span>
+                }
                 @if (lecture.questionCount > 0) {
                   <span class="chip">
                     <mat-icon>quiz</mat-icon>

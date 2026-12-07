@@ -156,7 +156,8 @@ export interface QuizAttemptSummary {
 }
 
 export interface LectureProgress {
-  startedAt: string;
+  /** Null only on the read endpoint, for a lecture never opened. */
+  startedAt: string | null;
   completedAt: string | null;
 }
 

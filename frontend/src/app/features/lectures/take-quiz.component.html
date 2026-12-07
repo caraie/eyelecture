@@ -14,6 +14,11 @@
       <button mat-button type="button" (click)="startOver()">
         Throw it away and start again
       </button>
+      @if (inFlow) {
+        <button mat-button type="button" (click)="skip()">
+          Skip the quiz
+        </button>
+      }
     </div>
   </section>
 } @else if (attempt(); as attempt) {
@@ -26,6 +31,16 @@
     <div class="head-row">
       <h1 class="el-headline">Quiz</h1>
       <span class="phase">{{ phaseLabels[attempt.phase] }}</span>
+
+      <!-- A question asked, not a gate. Skipping is right there with the
+           questions rather than hidden behind the back button. See EYE-49. -->
+      @if (inFlow && !done()) {
+        <span class="spacer"></span>
+        <button mat-button type="button" (click)="skip()">
+          Skip
+          <mat-icon iconPositionEnd>arrow_forward</mat-icon>
+        </button>
+      }
     </div>
   </header>
 
@@ -38,9 +53,16 @@
         attempt.
       </p>
       <div class="s-actions">
-        <a mat-flat-button [routerLink]="['/app/lectures', attempt.lectureId]">
-          Back to the lecture
-        </a>
+        @if (inFlow) {
+          <button mat-flat-button type="button" (click)="onward()">
+            {{ flow === 'pre' ? 'On to the lecture' : 'Back to the lecture' }}
+            <mat-icon iconPositionEnd>arrow_forward</mat-icon>
+          </button>
+        } @else {
+          <a mat-flat-button [routerLink]="['/app/lectures', attempt.lectureId]">
+            Back to the lecture
+          </a>
+        }
         <a mat-button routerLink="/app/activity">My activity</a>
       </div>
     </section>
