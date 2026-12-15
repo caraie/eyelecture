@@ -16,7 +16,10 @@ a curve has no size.
 
 | File | What it is |
 | --- | --- |
-| `eyelecture-logo.svg` | The logo. Vector — use this one wherever it is possible |
+| `eyelecture-lockup.svg` | **What the product wears.** Their eye, our word — see below |
+| `eyelecture-lockup-dark.svg` | The same for dark greys and blacks |
+| `eyelecture-lockup-reverse.svg` | All white, for the brand blue and the sign-in panel |
+| `eyelecture-logo.svg` | Their logo, traced. Vector — use this one wherever theirs is what is wanted |
 | `eyelecture-logo-dark.svg` | The same with the navy lifted to white, for dark greys and blacks |
 | `eyelecture-logo-reverse.svg` | All white, continents knocked out of the earth — for placing on the brand blue or any saturated colour |
 | `eyelecture-mark*.svg` | The eye alone, in the same three cuts |
@@ -24,6 +27,29 @@ a curve has no size.
 | `original/eyelecture-logo-NNN.png` | Ready-made sizes down to 32 px, from the vector |
 | `original/eyelecture-original.jpg` | Exactly what they sent, kept so there is always something to compare against |
 | `trace.py` | How the SVG was made, so it can be redone if they send a better original |
+| `lockup.py` | How the lockup is built from the trace and the font |
+
+## The lockup
+
+Their file sets EYELECTURE in a face nobody here has, at a size that leaves
+the eye an afterthought beside it. At the size an app bar actually uses, you
+read the word and the earth is a smudge — which is backwards, because the
+earth is the good part of their drawing.
+
+So the lockup keeps their eye, unchanged, and sets the word in Instrument
+Sans: the face the rest of the product is already set in, and one we have a
+licence to use in a mark. Title case rather than all caps, EYE in their blue
+and LECTURE in their navy, as theirs does.
+
+Three numbers, and they are all about the eye:
+
+* the box is the eye's own ink, so `height: 22px` means an eye 22px tall and
+  nothing has to be guessed at the other end
+* the cap height of the word is half the eye's height
+* the gap between them is a third of it
+
+Rebuild it with `python3 lockup.py`. Their own lockup is still in
+`eyelecture-logo.svg` and is what to send anyone who asks for *their* logo.
 
 ## Their colours
 

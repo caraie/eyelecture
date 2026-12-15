@@ -12,12 +12,15 @@
       </button>
     }
 
-    <!-- The whole lockup, not the eye beside a word set in our own face: the
-         word is part of the artwork and setting it twice in two typefaces is
-         how a logo quietly becomes two logos. See brand/. -->
+    <!-- Their eye, our word. The word in their file is set in a face nobody
+         here has, at a size that makes the earth an afterthought beside it —
+         in an app bar you read the word and the eye is a smudge. The earth is
+         the good part of their drawing, so it stays and the word is set in
+         Instrument Sans, which the rest of the product is already set in.
+         Built by brand/lockup.py; see brand/. -->
     <a class="brandmark" routerLink="/app/dashboard" aria-label="EyeLecture">
       <img
-        [src]="theme.theme() === 'dark' ? 'eyelecture-logo-dark.svg' : 'eyelecture-logo.svg'"
+        [src]="theme.theme() === 'dark' ? 'eyelecture-lockup-dark.svg' : 'eyelecture-lockup.svg'"
         alt="EyeLecture"
         draggable="false"
       />

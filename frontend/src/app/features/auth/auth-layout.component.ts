@@ -18,7 +18,7 @@ import { RouterOutlet } from '@angular/router';
              continents as holes in the earth so the gradient shows through
              them. -->
         <div class="brand">
-          <img src="eyelecture-logo-reverse.svg" alt="EyeLecture" draggable="false" />
+          <img src="eyelecture-lockup-reverse.svg" alt="EyeLecture" draggable="false" />
         </div>
 
         <h1 class="el-display">
@@ -59,7 +59,9 @@ import { RouterOutlet } from '@angular/router';
         margin-bottom: var(--sp-12);
       }
       .brand img {
-        height: 34px;
+        /* The box is the eye's own ink, so this is the eye. Larger than the
+           app bar's because this panel is the only thing on the page. */
+        height: 30px;
         width: auto;
         display: block;
       }

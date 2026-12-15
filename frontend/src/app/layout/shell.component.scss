@@ -24,10 +24,13 @@
   text-decoration: none;
 
   img {
-    /* Height, never width: the lockup is nearly nine times as wide as it is
-       tall, and sizing it by width is how it ends up three pixels high on a
-       narrow screen. */
-    height: 26px;
+    /* Height, never width: the lockup is six times as wide as it is tall, and
+       sizing it by width is how it ends up three pixels high on a narrow
+       screen.
+
+       The box is the eye's own ink, so this number is the eye: 22px of earth,
+       with the word at half that cap height beside it. */
+    height: 22px;
     width: auto;
     display: block;
   }
