@@ -11,23 +11,6 @@
         <mat-icon>menu</mat-icon>
       </button>
 
-      <!-- The desktop one. Collapsing the navigation to a rail is not the same
-           as hiding it: every destination is still one click away, which is
-           what somebody moving between a lecture and the bank wants. The
-           drawer above is what narrow screens get instead. Absent in wide
-           mode, where there is no navigation to collapse. See EYE-73. -->
-      @if (!viewMode.wide()) {
-        <button
-          mat-icon-button
-          class="rail-toggle"
-          type="button"
-          [attr.aria-label]="viewMode.rail() ? 'Expand the navigation' : 'Collapse the navigation'"
-          [attr.aria-pressed]="viewMode.rail()"
-          (click)="viewMode.toggleRail()"
-        >
-          <mat-icon>{{ viewMode.rail() ? 'menu' : 'menu_open' }}</mat-icon>
-        </button>
-      }
     }
 
     <!-- Their eye, our word. The word in their file is set in a face nobody
@@ -115,6 +98,25 @@
       }
 
       <nav class="el-sidenav sidenav" [class.open]="navOpen()">
+        <!-- On the navigation, not in the app bar: it is this column's own
+             control, and a button at the far end of the header is a long way
+             from the thing it moves. Expanded is where everyone starts; the
+             rail is something you choose. See EYE-73. -->
+        <button
+          mat-icon-button
+          class="rail-toggle"
+          type="button"
+          [attr.aria-label]="viewMode.rail() ? 'Expand the navigation' : 'Collapse the navigation'"
+          [attr.aria-pressed]="viewMode.rail()"
+          [matTooltip]="viewMode.rail() ? 'Expand' : 'Collapse'"
+          matTooltipPosition="right"
+          (click)="viewMode.toggleRail()"
+        >
+          <mat-icon>
+            {{ viewMode.rail() ? 'left_panel_open' : 'left_panel_close' }}
+          </mat-icon>
+        </button>
+
         @for (group of navGroups(); track group.title) {
           <div class="navgrp">{{ group.title }}</div>
           @for (item of group.items; track item.route) {

@@ -50,10 +50,16 @@
   display: none;
 }
 
-/* The desktop collapse. Hidden where the navigation is a drawer, which the
-   button beside it already opens. */
-.rail-toggle {
-  color: var(--md-sys-color-on-surface-variant);
+/* The collapse, at the top of the navigation it collapses. Hidden where the
+   navigation is a drawer, which the app bar's own button already opens. */
+.sidenav .rail-toggle {
+  align-self: flex-end;
+  margin: -2px -2px var(--sp-1) 0;
+  color: var(--md-sys-color-on-surface-muted);
+
+  &:hover {
+    color: var(--md-sys-color-on-surface);
+  }
 }
 
 .account {
@@ -170,6 +176,11 @@
   .body.railed .sidenav {
     padding: var(--sp-2) 7px;
 
+    .rail-toggle {
+      align-self: center;
+      margin: 0 0 var(--sp-1);
+    }
+
     a {
       position: relative;
       justify-content: center;
@@ -233,7 +244,7 @@
     display: inline-flex;
   }
 
-  .rail-toggle {
+  .sidenav .rail-toggle {
     display: none;
   }
 
