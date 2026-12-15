@@ -1,6 +1,8 @@
 <header class="page-head">
   <h1 class="el-headline">My activity</h1>
-  <p class="sub">Every quiz you have submitted. Only you can see this.</p>
+  <p class="sub">
+    Every pretest and post-test you have submitted. Only you can see this.
+  </p>
 </header>
 
 @if (loading()) {
@@ -19,10 +21,10 @@
 } @else if (!attempts().length) {
   <section class="el-card empty">
     <mat-icon>quiz</mat-icon>
-    <p class="e-title">No quizzes yet</p>
+    <p class="e-title">Nothing here yet</p>
     <p class="e-sub">
-      Take a lecture's quiz before and after studying it, and the two scores
-      show up here side by side.
+      Sit a lecture's pretest before you study it and its post-test after, and
+      the two scores show up here side by side.
     </p>
     <a mat-flat-button routerLink="/app/lectures">Browse the lecture bank</a>
   </section>

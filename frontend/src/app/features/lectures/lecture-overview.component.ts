@@ -86,12 +86,14 @@ export class LectureOverviewComponent {
     () => this.hasQuiz() && this.lecture()?.quizAvailability !== 'pre',
   );
 
-  /** Start, Continue or Review — the same door, three states behind it. */
-  readonly callToAction = computed(() => {
-    if (this.completed()) return 'Review the lecture';
-    if (this.started()) return 'Continue the lecture';
-    return 'Start the lecture';
-  });
+  /**
+   * One door, named the same whether it is the first time through or the
+   * fifth. Review said something slightly different about a lecture somebody
+   * is about to watch again from the start. See EYE-52.
+   */
+  readonly callToAction = computed(() =>
+    this.started() && !this.completed() ? 'Continue the lecture' : 'Start lecture',
+  );
 
   readonly credited = computed(() =>
     (this.lecture()?.coAuthors ?? []).filter((person) => !person.invited),

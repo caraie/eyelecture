@@ -58,17 +58,15 @@
         @if (hasTranscript()) {
           <span class="chip"><mat-icon>subject</mat-icon> Transcript</span>
         }
+        <!-- MCQ names the material, and only here. The tests made of it are
+             the pretest and the post-test everywhere else. See EYE-52. -->
         @if (hasQuiz()) {
-          <span class="chip">
-            <mat-icon>quiz</mat-icon>
-            {{ lecture.questionCount }}
-            {{ lecture.questionCount === 1 ? 'question' : 'questions' }}
-          </span>
+          <span class="chip"><mat-icon>quiz</mat-icon> MCQ</span>
         }
       </div>
 
       <section class="aims">
-        <h2 class="el-title">What you should get out of it</h2>
+        <h2 class="el-title">Lecture objectives</h2>
         @if (lecture.objectives.length) {
           <ul class="objectives">
             @for (line of lecture.objectives; track $index) {
@@ -98,7 +96,7 @@
           </span>
         } @else if (offersPreQuiz()) {
           <span class="note">
-            It opens with a short pre-lecture quiz. You can skip it.
+            It opens with a short pretest. You can skip it.
           </span>
         }
       </div>
@@ -111,7 +109,7 @@
               [routerLink]="['/app/lectures', lecture.id, 'quiz']"
             >
               <mat-icon>quiz</mat-icon>
-              Take the quiz again
+              Take the pretest
             </a>
           }
           @if (canEdit()) {

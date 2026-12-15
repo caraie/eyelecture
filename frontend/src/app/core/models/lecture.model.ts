@@ -113,9 +113,18 @@ export const QUIZ_RULES = { minOptions: 2, maxOptions: 6 } as const;
 /** Before studying the lecture, or after. The server decides, not the learner. */
 export type QuizPhase = 'pre' | 'post';
 
+/**
+ * One name each, everywhere.
+ *
+ * The same two tests were called Quiz, Course quiz, Pre-lecture, Post-lecture
+ * and "4 questions" depending on which screen you were on, and a reader had to
+ * work out that they were the same two things. MCQ is the name of the material
+ * and appears only on the lecture overview; anywhere a test is being taken or
+ * offered, it is the pretest or the post-test. See EYE-52.
+ */
 export const QUIZ_PHASE_LABELS: Record<QuizPhase, string> = {
-  pre: 'Pre-lecture',
-  post: 'Post-lecture',
+  pre: 'Pretest',
+  post: 'Post-test',
 };
 
 /**
