@@ -18,7 +18,23 @@
 
     <div class="front-body">
       <header class="head">
-        <h1 class="el-headline">{{ lecture.title }}</h1>
+        <div class="title-row">
+          <h1 class="el-headline">{{ lecture.title }}</h1>
+          <!-- Beside the title, not at the foot of the card: editing is about
+               this lecture, and it is not one of the ways a reader takes it.
+               See EYE-53. -->
+          @if (canEdit()) {
+            <a
+              mat-icon-button
+              class="edit"
+              aria-label="Edit this lecture"
+              matTooltip="Edit this lecture"
+              [routerLink]="['/app/lectures/edit', lecture.id]"
+            >
+              <mat-icon>edit</mat-icon>
+            </a>
+          }
+        </div>
 
         <p class="by">
           @if (lecture.authorName) {
@@ -47,11 +63,9 @@
         </p>
       </header>
 
-      <!-- What they are about to spend half an hour on, before they spend it. -->
+      <!-- What they are about to spend half an hour on, before they spend it.
+           No Video chip: the button underneath says that already. -->
       <div class="marks">
-        @if (hasVideo()) {
-          <span class="chip"><mat-icon>play_circle</mat-icon> Video</span>
-        }
         @if (hasSlides()) {
           <span class="chip"><mat-icon>slideshow</mat-icon> Slides</span>
         }
@@ -101,21 +115,25 @@
         }
       </div>
 
-      @if (canEdit() || (completed() && offersPostQuiz())) {
+      <!-- Straight to the part they came back for. Somebody returning days
+           later wants the slides, or the questions, and should not have to
+           walk the whole lecture again to reach them. Flashcards and Notes
+           join this row when they exist. See EYE-53. -->
+      @if (hasSlides() || hasQuiz()) {
         <div class="side-doors">
-          @if (completed() && offersPostQuiz()) {
+          @if (hasSlides()) {
+            <button mat-stroked-button type="button" (click)="downloadSlides()">
+              <mat-icon>download</mat-icon>
+              Download slides
+            </button>
+          }
+          @if (hasQuiz()) {
             <a
               mat-stroked-button
               [routerLink]="['/app/lectures', lecture.id, 'quiz']"
             >
               <mat-icon>quiz</mat-icon>
               Take the pretest
-            </a>
-          }
-          @if (canEdit()) {
-            <a mat-stroked-button [routerLink]="['/app/lectures/edit', lecture.id]">
-              <mat-icon>edit</mat-icon>
-              Edit
             </a>
           }
         </div>

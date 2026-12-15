@@ -53,8 +53,25 @@
   }
 }
 
-.head .el-headline {
-  margin: 0 0 var(--sp-2);
+.title-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-2);
+
+  .el-headline {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+  }
+
+  /* Pulled up and out a little: an icon button's own padding would otherwise
+     sit it below the cap line of the title it belongs to. */
+  .edit {
+    flex: none;
+    margin: -6px -8px 0 0;
+    color: var(--md-sys-color-on-surface-variant);
+  }
 }
 
 .by {

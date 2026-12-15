@@ -6,9 +6,11 @@ import {
   signal,
 } from '@angular/core';
 import { DatePipe } from '@angular/common';
+import { HttpClient } from '@angular/common/http';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { LecturesService } from '../../core/services/lectures.service';
 import { QuizAttemptsService } from '../../core/services/quiz-attempts.service';
@@ -37,6 +39,7 @@ import { Lecture, LectureAssetKind } from '../../core/models/lecture.model';
     RouterLink,
     MatIconModule,
     MatButtonModule,
+    MatTooltipModule,
     MatProgressSpinnerModule,
   ],
   templateUrl: './lecture-overview.component.html',
@@ -45,6 +48,7 @@ import { Lecture, LectureAssetKind } from '../../core/models/lecture.model';
 export class LectureOverviewComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly http = inject(HttpClient);
   private readonly api = inject(LecturesService);
   private readonly attempts = inject(QuizAttemptsService);
   private readonly auth = inject(AuthService);
@@ -155,5 +159,41 @@ export class LectureOverviewComponent {
       return;
     }
     void this.router.navigate(['/app/lectures', lecture.id, 'learn']);
+  }
+
+  /**
+   * The deck, without walking the lecture to reach it.
+   *
+   * Fetched with the session and handed to the browser as a blob: the file
+   * comes from our own API, so a plain link would not carry the token. See
+   * EYE-24.
+   */
+  downloadSlides(): void {
+    const lecture = this.lecture();
+    if (!lecture) return;
+
+    this.http
+      .get(this.api.fileDownloadUrl(lecture.id, 'presentation'), {
+        responseType: 'blob',
+        observe: 'response',
+      })
+      .subscribe({
+        next: (response) => {
+          const blob = response.body;
+          if (!blob) return;
+
+          const disposition = response.headers.get('Content-Disposition') ?? '';
+          const named = /filename="?([^"]+)"?/.exec(disposition);
+          const href = URL.createObjectURL(blob);
+
+          const link = document.createElement('a');
+          link.href = href;
+          link.download = named?.[1] ?? 'lecture';
+          link.click();
+          URL.revokeObjectURL(href);
+        },
+        error: (error: unknown) =>
+          this.notify.showHttpError(error, 'Could not download the slides'),
+      });
   }
 }
