@@ -9,11 +9,17 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Put,
   Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { QuizAttemptsService } from './quiz-attempts.service';
 import { LectureProgressService } from './lecture-progress.service';
+import { LectureNotesService } from './lecture-notes.service';
+import {
+  LectureNoteDto,
+  SaveLectureNoteDto,
+} from './dto/lecture-note.dto';
 import {
   AnswerQuestionDto,
   HistoryQueryDto,
@@ -38,6 +44,7 @@ export class QuizAttemptsController {
   constructor(
     private readonly attempts: QuizAttemptsService,
     private readonly progress: LectureProgressService,
+    private readonly notes: LectureNotesService,
   ) {}
 
   @Post('lectures/:lectureId/quiz/attempts')
@@ -60,6 +67,35 @@ export class QuizAttemptsController {
   ): Promise<QuizAttemptDto | null> {
     const attempt = await this.attempts.resumable(lectureId, user);
     return attempt ? QuizAttemptDto.from(attempt) : null;
+  }
+
+  /*
+   * The learner's own notes on a lecture.
+   *
+   * They sit on this controller rather than on the lectures one for the same
+   * reason progress and attempts do: everything here is about the signed-in
+   * learner's own record, and the lectures controller is about the lecture.
+   * See EYE-64.
+   */
+  @Get('lectures/:lectureId/notes')
+  @ApiOperation({ summary: 'Your own notes on this lecture' })
+  async readNotes(
+    @Param('lectureId', ParseUUIDPipe) lectureId: string,
+    @CurrentUser() user: User,
+  ): Promise<LectureNoteDto> {
+    return LectureNoteDto.from(await this.notes.read(lectureId, user));
+  }
+
+  @Put('lectures/:lectureId/notes')
+  @ApiOperation({ summary: 'Save the sheet' })
+  async writeNotes(
+    @Param('lectureId', ParseUUIDPipe) lectureId: string,
+    @Body() dto: SaveLectureNoteDto,
+    @CurrentUser() user: User,
+  ): Promise<LectureNoteDto> {
+    return LectureNoteDto.from(
+      await this.notes.write(lectureId, dto.body, user),
+    );
   }
 
   @Get('lectures/:lectureId/progress')

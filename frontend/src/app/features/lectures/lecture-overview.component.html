@@ -157,8 +157,18 @@
            later wants the slides, or the questions, and should not have to
            walk the whole lecture again to reach them. Flashcards and Notes
            join this row when they exist. See EYE-53. -->
-      @if (hasSlides() || hasQuiz()) {
+      @if (hasSlides() || hasQuiz() || hasNotes()) {
         <div class="side-doors">
+          @if (hasNotes()) {
+            <a
+              mat-stroked-button
+              [routerLink]="['/app/lectures', lecture.id, 'learn']"
+              [queryParams]="{ notes: 1 }"
+            >
+              <mat-icon>edit_note</mat-icon>
+              Your notes
+            </a>
+          }
           @if (hasSlides()) {
             <button mat-stroked-button type="button" (click)="downloadSlides()">
               <mat-icon>download</mat-icon>

@@ -33,6 +33,20 @@
 
     <span class="spacer"></span>
 
+    <!-- Beside the stage rather than in the overflow: taking notes is
+         something a reader does while watching, not a setting. See EYE-64. -->
+    <button
+      mat-stroked-button
+      type="button"
+      class="notes-toggle"
+      [class.on]="notesOpen()"
+      [attr.aria-expanded]="notesOpen()"
+      (click)="notesOpen.set(!notesOpen())"
+    >
+      <mat-icon>edit_note</mat-icon>
+      {{ notesOpen() ? 'Hide notes' : 'Take notes' }}
+    </button>
+
     <button
       mat-icon-button
       type="button"
@@ -143,6 +157,16 @@
       }
     </div>
   </section>
+
+  <!-- Under the stage, pushing the page down rather than covering it: the
+       video is what is being annotated, and it keeps playing. -->
+  @if (notesOpen()) {
+    <el-notes-panel
+      class="notes"
+      [lectureId]="lecture.id"
+      (closed)="notesOpen.set(false)"
+    />
+  }
 
   <!-- The way out of the lecture and on to the post-lecture quiz. One button:
        finishing and being asked the questions are the same decision. -->

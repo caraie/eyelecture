@@ -39,6 +39,16 @@
   .spacer {
     flex: 1;
   }
+
+  .notes-toggle.on {
+    border-color: var(--md-sys-color-primary);
+    color: var(--md-sys-color-primary);
+  }
+}
+
+el-notes-panel.notes {
+  display: block;
+  margin-top: var(--sp-3);
 }
 
 /* ---- The stage (EYE-45, EYE-48) ----

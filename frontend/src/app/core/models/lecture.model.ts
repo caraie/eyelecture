@@ -164,6 +164,12 @@ export interface QuizAttemptSummary {
   total: number;
 }
 
+/** What one learner wrote while watching. `updatedAt` is null if nothing yet. */
+export interface LectureNote {
+  body: string;
+  updatedAt: string | null;
+}
+
 export interface LectureProgress {
   /** Null only on the read endpoint, for a lecture never opened. */
   startedAt: string | null;

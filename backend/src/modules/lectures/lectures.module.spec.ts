@@ -8,10 +8,12 @@ import { LecturesService } from './lectures.service';
 import { QuizzesService } from './quizzes.service';
 import { QuizAttemptsService } from './quiz-attempts.service';
 import { LectureProgressService } from './lecture-progress.service';
+import { LectureNotesService } from './lecture-notes.service';
 import { CoAuthorsService } from './co-authors.service';
 import { Lecture } from './entities/lecture.entity';
 import { LectureAsset } from './entities/lecture-asset.entity';
 import { LectureProgress } from './entities/lecture-progress.entity';
+import { LectureNote } from './entities/lecture-note.entity';
 import { LectureCoAuthor } from './entities/lecture-co-author.entity';
 import { QuizQuestion } from './entities/quiz-question.entity';
 import { QuizOption } from './entities/quiz-option.entity';
@@ -41,6 +43,7 @@ const ENTITIES = [
   Lecture,
   LectureAsset,
   LectureProgress,
+  LectureNote,
   LectureCoAuthor,
   QuizQuestion,
   QuizOption,
@@ -100,6 +103,7 @@ describe('LecturesModule', () => {
     ['quiz authoring', QuizzesService],
     ['quiz attempts', QuizAttemptsService],
     ['lecture progress', LectureProgressService],
+    ['lecture notes', LectureNotesService],
     ['co-authors', CoAuthorsService],
     ['search', SearchService],
   ])('resolves the %s service', (_name, token) => {

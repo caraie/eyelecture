@@ -24,6 +24,7 @@ import { Lecture, LectureAssetKind } from '../../core/models/lecture.model';
 type LectureView = 'video' | 'slides' | 'transcript';
 import { SlideViewerComponent } from './slide-viewer.component';
 import { TranscriptPanelComponent } from './transcript-panel.component';
+import { NotesPanelComponent } from './notes-panel.component';
 import { Cue, parseTranscript } from './transcript';
 
 /**
@@ -55,6 +56,7 @@ import { Cue, parseTranscript } from './transcript';
     MatProgressSpinnerModule,
     SlideViewerComponent,
     TranscriptPanelComponent,
+    NotesPanelComponent,
   ],
   templateUrl: './lecture-detail.component.html',
   styleUrl: './lecture-detail.component.scss',
@@ -77,6 +79,17 @@ export class LectureDetailComponent {
   /** Drives the big play button. True until the video is actually running. */
   readonly videoPaused = signal(true);
   readonly completedAt = signal<string | null>(null);
+
+  /**
+   * Whether the notepad is open under the stage.
+   *
+   * Opened by the button, or by arriving with ?notes=1 — which is the link the
+   * overview offers somebody who has written on this lecture before. See
+   * EYE-64.
+   */
+  readonly notesOpen = signal(
+    this.route.snapshot.queryParamMap.get('notes') === '1',
+  );
 
   /** Which of the lecture's parts the stage is showing. */
   readonly view = signal<LectureView>('video');

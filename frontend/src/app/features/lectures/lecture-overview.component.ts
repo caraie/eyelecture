@@ -14,6 +14,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { LecturesService } from '../../core/services/lectures.service';
 import { QuizAttemptsService } from '../../core/services/quiz-attempts.service';
+import { LectureNotesService } from '../../core/services/lecture-notes.service';
 import { AuthService } from '../../core/services/auth.service';
 import { NotificationService } from '../../core/services/notification.service';
 import {
@@ -56,6 +57,7 @@ export class LectureOverviewComponent {
   private readonly http = inject(HttpClient);
   private readonly api = inject(LecturesService);
   private readonly attempts = inject(QuizAttemptsService);
+  private readonly notes = inject(LectureNotesService);
   private readonly auth = inject(AuthService);
   private readonly notify = inject(NotificationService);
 
@@ -63,6 +65,15 @@ export class LectureOverviewComponent {
   readonly lecture = signal<Lecture | null>(null);
   readonly startedAt = signal<string | null>(null);
   readonly completedAt = signal<string | null>(null);
+
+  /**
+   * Whether they have written anything on this lecture before.
+   *
+   * The link is only offered when there is something behind it: an empty
+   * notepad is reached from inside the lecture, where the writing happens.
+   * See EYE-64.
+   */
+  readonly hasNotes = signal(false);
 
   /** Every submitted sitting on this lecture, newest first. See EYE-55. */
   readonly attemptHistory = signal<QuizAttemptSummary[]>([]);
@@ -160,6 +171,11 @@ export class LectureOverviewComponent {
     // reason to put an error over a lecture somebody wanted to read.
     this.attempts.history({ lectureId: id }).subscribe({
       next: (attempts) => this.attemptHistory.set(attempts),
+      error: () => undefined,
+    });
+
+    this.notes.read(id).subscribe({
+      next: (note) => this.hasNotes.set(note.body.trim().length > 0),
       error: () => undefined,
     });
   }
