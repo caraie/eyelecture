@@ -16,7 +16,12 @@ import { LecturesService } from '../../core/services/lectures.service';
 import { QuizAttemptsService } from '../../core/services/quiz-attempts.service';
 import { AuthService } from '../../core/services/auth.service';
 import { NotificationService } from '../../core/services/notification.service';
-import { Lecture, LectureAssetKind } from '../../core/models/lecture.model';
+import {
+  Lecture,
+  LectureAssetKind,
+  QUIZ_PHASE_LABELS,
+  QuizAttemptSummary,
+} from '../../core/models/lecture.model';
 
 /**
  * The front door of a lecture.
@@ -59,6 +64,17 @@ export class LectureOverviewComponent {
   readonly startedAt = signal<string | null>(null);
   readonly completedAt = signal<string | null>(null);
 
+  /** Every submitted sitting on this lecture, newest first. See EYE-55. */
+  readonly attemptHistory = signal<QuizAttemptSummary[]>([]);
+  readonly phaseLabels = QUIZ_PHASE_LABELS;
+
+  readonly lastAttempt = computed(() => this.attemptHistory()[0] ?? null);
+  readonly earlierAttempts = computed(() => this.attemptHistory().slice(1));
+
+  percent(attempt: QuizAttemptSummary): number {
+    return attempt.total ? Math.round((attempt.score / attempt.total) * 100) : 0;
+  }
+
   private has(kind: LectureAssetKind): boolean {
     return (this.lecture()?.assets ?? []).some((asset) => asset.kind === kind);
   }
@@ -72,18 +88,16 @@ export class LectureOverviewComponent {
   readonly completed = computed(() => this.completedAt() !== null);
 
   /**
-   * Whether the pre-lecture quiz is worth offering on the way in.
+   * Whether Start lecture opens the pretest.
    *
-   * Only the first time through: somebody coming back to re-read a lecture is
-   * not sitting a pre-test again, and the server would refuse it anyway once
-   * the lecture is marked complete.
+   * Every time, not only the first: a resident coming back to a lecture months
+   * later may well want to see what they still remember before watching it
+   * again, and that is exactly what a pretest is for. The flow says which test
+   * it is when it starts the attempt, so finishing the lecture once no longer
+   * turns every later sitting into a post-test. See EYE-56.
    */
   readonly offersPreQuiz = computed(
-    () =>
-      this.hasQuiz() &&
-      this.lecture()?.quizAvailability !== 'post' &&
-      !this.started() &&
-      !this.completed(),
+    () => this.hasQuiz() && this.lecture()?.quizAvailability !== 'post',
   );
 
   readonly offersPostQuiz = computed(
@@ -139,6 +153,13 @@ export class LectureOverviewComponent {
         this.startedAt.set(progress.startedAt);
         this.completedAt.set(progress.completedAt);
       },
+      error: () => undefined,
+    });
+
+    // Also quiet: a history that will not load is a missing paragraph, not a
+    // reason to put an error over a lecture somebody wanted to read.
+    this.attempts.history({ lectureId: id }).subscribe({
+      next: (attempts) => this.attemptHistory.set(attempts),
       error: () => undefined,
     });
   }

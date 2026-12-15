@@ -131,7 +131,43 @@ describe('QuizAttemptsService', () => {
       };
       expect(saved.answers).toHaveLength(2);
       expect(saved.answers[0].prompt).toBe('Question q-0');
-      expect(saved.answers[0].options.map((o) => o.text)).toEqual(['A', 'B']);
+      // The order is shuffled per attempt, so the set is what is promised.
+      expect(saved.answers[0].options.map((o) => o.text).sort()).toEqual([
+        'A',
+        'B',
+      ]);
+    });
+
+    it('shuffles the options, carrying the right answer with them', async () => {
+      // Math.random at its highest keeps Fisher-Yates swapping the last
+      // element with itself, which leaves the order alone; at its lowest it
+      // walks every element to the front. Either way the pairing of text and
+      // correctness must survive. See EYE-61.
+      const random = jest.spyOn(Math, 'random').mockReturnValue(0);
+      try {
+        await service.start('lec-1', learner());
+      } finally {
+        random.mockRestore();
+      }
+
+      const saved = attempts.save.mock.calls[0][0] as {
+        answers: { options: { text: string; isCorrect: boolean }[] }[];
+      };
+      // makeQuestion marks A right on the even question, B on the odd one.
+      for (const option of saved.answers[0].options) {
+        expect(option.isCorrect).toBe(option.text === 'A');
+      }
+      expect(saved.answers[0].options).toHaveLength(2);
+    });
+
+    it('takes the phase the lecture flow asks for', async () => {
+      progress.hasCompleted.mockResolvedValue(true);
+
+      await service.start('lec-1', learner(), QuizPhase.PRE);
+
+      expect(attempts.save).toHaveBeenCalledWith(
+        expect.objectContaining({ phase: QuizPhase.PRE }),
+      );
     });
 
     it('calls it a pre-lecture attempt when the lecture is unfinished', async () => {
@@ -160,12 +196,13 @@ describe('QuizAttemptsService', () => {
       );
     });
 
-    it('refuses a second sitting while one is still open', async () => {
+    it('throws away an unfinished sitting rather than offering it back', async () => {
       attempts.findOne.mockResolvedValue(makeAttempt());
 
-      await expect(service.start('lec-1', learner())).rejects.toThrow(
-        ConflictException,
-      );
+      await service.start('lec-1', learner());
+
+      expect(attempts.delete).toHaveBeenCalledWith({ id: 'att-1' });
+      expect(attempts.save).toHaveBeenCalled();
     });
 
     it('holds back a post-only quiz until the lecture is finished', async () => {

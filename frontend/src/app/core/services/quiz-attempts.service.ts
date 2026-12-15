@@ -20,11 +20,18 @@ export class QuizAttemptsService {
   private readonly http = inject(HttpClient);
   private readonly api = environment.apiUrl;
 
-  /** Starts a sitting. The server decides whether it counts as pre or post. */
-  start(lectureId: string): Observable<QuizAttempt> {
+  /**
+   * Starts a sitting.
+   *
+   * The phase is sent when the lecture flow knows it — Start lecture opens a
+   * pretest, Finish opens a post-test — and left out when somebody came to the
+   * quiz on its own, in which case the server infers it from their progress.
+   * Any unfinished sitting on this lecture is discarded as this one begins.
+   */
+  start(lectureId: string, phase?: QuizPhase): Observable<QuizAttempt> {
     return this.http.post<QuizAttempt>(
       `${this.api}/lectures/${lectureId}/quiz/attempts`,
-      {},
+      phase ? { phase } : {},
     );
   }
 

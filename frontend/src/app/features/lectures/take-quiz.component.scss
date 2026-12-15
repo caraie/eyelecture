@@ -43,25 +43,6 @@
 
 /* --- Resuming ------------------------------------------------------------ */
 
-.resume {
-  padding: var(--sp-6);
-  max-width: 560px;
-
-  .el-title { margin: 0 0 var(--sp-2); }
-}
-
-.r-sub {
-  margin: 0 0 var(--sp-4);
-  color: var(--md-sys-color-on-surface-variant);
-}
-
-.r-actions {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
-  flex-wrap: wrap;
-}
-
 /* --- Sitting the quiz ---------------------------------------------------- */
 
 .sitting {
@@ -182,6 +163,13 @@
     border-color: var(--md-sys-color-primary);
     color: var(--md-sys-color-primary);
     font-weight: 700;
+  }
+
+  /* Questions ahead of the one being answered. Faded rather than hidden, so
+     the dots still say how long the test is. */
+  &:disabled {
+    opacity: 0.4;
+    cursor: default;
   }
 }
 

@@ -182,6 +182,98 @@
   color: var(--md-sys-color-on-surface-variant);
 }
 
+/* ---- How it has gone (EYE-55) ---- */
+.record {
+  margin-top: var(--sp-5);
+
+  .el-title {
+    margin: 0 0 var(--sp-3);
+  }
+}
+
+.last {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-lg);
+  background: var(--md-sys-color-surface-container-low);
+  color: inherit;
+  text-decoration: none;
+
+  &:hover {
+    border-color: var(--md-sys-color-primary);
+  }
+
+  .l-score {
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .l-pct {
+    padding: 3px 8px;
+    border-radius: var(--md-sys-shape-corner-full);
+    background: var(--md-sys-color-surface-variant);
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+
+  .l-what {
+    flex: 1;
+    min-width: 0;
+    font-size: 13.5px;
+    color: var(--md-sys-color-on-surface-variant);
+  }
+
+  .l-when {
+    display: block;
+    font-size: 12.5px;
+    color: var(--md-sys-color-on-surface-muted);
+  }
+
+  mat-icon {
+    flex: none;
+    color: var(--md-sys-color-on-surface-muted);
+  }
+}
+
+.earlier {
+  margin: var(--sp-2) 0 0;
+  padding: 0;
+  list-style: none;
+
+  a {
+    display: flex;
+    align-items: baseline;
+    gap: var(--sp-3);
+    padding: 6px var(--sp-4);
+    border-radius: var(--md-sys-shape-corner-md);
+    color: var(--md-sys-color-on-surface-variant);
+    font-size: 13px;
+    text-decoration: none;
+
+    &:hover {
+      background: var(--md-sys-color-surface-container);
+    }
+  }
+
+  .e-what {
+    min-width: 76px;
+  }
+
+  .e-when {
+    flex: 1;
+    color: var(--md-sys-color-on-surface-muted);
+  }
+
+  .e-score {
+    font-weight: 600;
+    color: var(--md-sys-color-on-surface);
+  }
+}
+
 /* Below the line and quieter: these are not the way in. */
 .side-doors {
   display: flex;

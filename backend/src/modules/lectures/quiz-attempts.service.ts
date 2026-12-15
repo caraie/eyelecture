@@ -16,6 +16,25 @@ import { LecturesService } from './lectures.service';
 import { LectureProgressService } from './lecture-progress.service';
 import { User } from '../users/entities/user.entity';
 
+/**
+ * Fisher-Yates, on a copy.
+ *
+ * Retakes are unlimited, so an answer that stays in the same place stops being
+ * an answer and becomes "the third one". Shuffling happens once, as the
+ * attempt is written, and the order is stored with it — so going back to a
+ * question shows what it showed, and reviewing the attempt years later shows
+ * what the learner actually saw. The correctness travels on each option, so
+ * nothing has to be renumbered. See EYE-61.
+ */
+function shuffle<T>(items: T[]): T[] {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
 /** What the learner sends back for one question. */
 export interface AnswerChoice {
   /** Which question of the attempt, by position. */
@@ -44,17 +63,19 @@ export class QuizAttemptsService {
    * is asked cannot change under them mid-quiz, and so their history still
    * makes sense after the author rewrites the quiz.
    */
-  async start(lectureId: string, learner: User): Promise<QuizAttempt> {
+  async start(
+    lectureId: string,
+    learner: User,
+    wanted?: QuizPhase,
+  ): Promise<QuizAttempt> {
     // Also what refuses a draft or another institution's lecture, as a 404.
     const lecture = await this.lectures.findOneFor(lectureId, learner);
 
+    // An unfinished sitting is thrown away rather than offered back. A test
+    // picked up hours after it was abandoned measures nothing, so leaving one
+    // half-way means starting it again. See EYE-60.
     const open = await this.openAttempt(lectureId, learner);
-    if (open) {
-      // One unfinished sitting at a time — otherwise "resume" is ambiguous.
-      throw new ConflictException(
-        'You already have a quiz in progress for this lecture',
-      );
-    }
+    if (open) await this.attempts.delete({ id: open.id });
 
     const questions = await this.questions.find({
       where: { lectureId },
@@ -65,9 +86,24 @@ export class QuizAttemptsService {
       throw new NotFoundException('This lecture has no quiz');
     }
 
-    const phase = (await this.progress.hasCompleted(lectureId, learner))
-      ? QuizPhase.POST
-      : QuizPhase.PRE;
+    /*
+     * Which test this is.
+     *
+     * The caller says, because the caller knows: the pretest is what Start
+     * lecture opens and the post-test is what Finish opens, and that holds on
+     * the fifth time through a lecture as much as the first. Inferring it from
+     * "have they ever finished this lecture" made every later sitting a
+     * post-test, so a resident coming back to see what they still remembered
+     * could not. See EYE-56.
+     *
+     * With nothing asked for, the old inference stands, which is what the
+     * quiz's own page does when somebody navigates to it directly.
+     */
+    const phase =
+      wanted ??
+      ((await this.progress.hasCompleted(lectureId, learner))
+        ? QuizPhase.POST
+        : QuizPhase.PRE);
     this.assertPhaseIsOffered(lecture, phase);
 
     const attempt = await this.attempts.save(
@@ -85,12 +121,14 @@ export class QuizAttemptsService {
             sortOrder: index,
             prompt: question.prompt,
             explanation: question.explanation,
-            options: [...question.options]
-              .sort((a, b) => a.sortOrder - b.sortOrder)
-              .map((option) => ({
-                text: option.text,
-                isCorrect: option.isCorrect,
-              })),
+            options: shuffle(
+              [...question.options]
+                .sort((a, b) => a.sortOrder - b.sortOrder)
+                .map((option) => ({
+                  text: option.text,
+                  isCorrect: option.isCorrect,
+                })),
+            ),
             chosenIndex: null,
           }),
         ),

@@ -1,25 +1,5 @@
 @if (loading()) {
   <div class="state"><mat-spinner diameter="28" /></div>
-} @else if (resuming()) {
-  <section class="el-card resume">
-    <h1 class="el-title">
-      You left this unfinished — {{ answered() }} of
-      {{ questions().length }} answered, and never submitted.
-    </h1>
-    <div class="r-actions">
-      <button mat-flat-button type="button" (click)="resume()">
-        Pick up where I left off
-      </button>
-      <button mat-button type="button" (click)="startOver()">
-        Throw it away and start again
-      </button>
-      @if (inFlow) {
-        <button mat-button type="button" (click)="skip()">
-          Skip the quiz
-        </button>
-      }
-    </div>
-  </section>
 } @else if (attempt(); as attempt) {
   <header class="page-head">
     <a [routerLink]="['/app/lectures', attempt.lectureId]" class="back">
@@ -34,7 +14,7 @@
 
       <!-- A question asked, not a gate. Skipping is right there with the
            questions rather than hidden behind the back button. See EYE-49. -->
-      @if (inFlow && !done()) {
+      @if (canSkip && !done()) {
         <span class="spacer"></span>
         <button mat-button type="button" (click)="skip()">
           Skip
@@ -52,10 +32,14 @@
         Saved to your activity as a {{ phaseLabels[attempt.phase] | lowercase }}
         attempt.
       </p>
+      <!-- A score with nothing after it leaves the reader to find their own
+           way out. The next step is the button; the slides are there for
+           whatever they got wrong. Notes and flashcards join this row once
+           they exist. See EYE-62. -->
       <div class="s-actions">
         @if (inFlow) {
           <button mat-flat-button type="button" (click)="onward()">
-            {{ flow === 'pre' ? 'On to the lecture' : 'Back to the lecture' }}
+            {{ flow === 'pre' ? 'On to the lecture' : 'Finish' }}
             <mat-icon iconPositionEnd>arrow_forward</mat-icon>
           </button>
         } @else {
@@ -63,6 +47,18 @@
             Back to the lecture
           </a>
         }
+
+        @if (lectureHasSlides()) {
+          <a
+            mat-stroked-button
+            [routerLink]="['/app/lectures', attempt.lectureId, 'learn']"
+            [queryParams]="{ view: 'slides' }"
+          >
+            <mat-icon>slideshow</mat-icon>
+            Review the slides
+          </a>
+        }
+
         <a mat-button routerLink="/app/activity">My activity</a>
       </div>
     </section>
@@ -124,6 +120,7 @@
             class="dot"
             [class.filled]="question.chosenIndex !== null"
             [class.here]="i === index()"
+            [disabled]="!canGoTo(i)"
             [title]="'Question ' + (i + 1)"
             (click)="goTo(i)"
           >
@@ -153,13 +150,23 @@
           <button
             mat-flat-button
             type="button"
-            [disabled]="busy()"
+            [disabled]="busy() || !currentAnswered()"
             (click)="trySubmit()"
           >
             {{ confirmingBlanks() ? 'Submit anyway' : 'Submit' }}
           </button>
         } @else {
-          <button mat-flat-button type="button" (click)="go(1)">Next</button>
+          <!-- Answer before moving on. A blank left behind was marked wrong at
+               the end, which made inattention cost the same as not knowing.
+               See EYE-59. -->
+          <button
+            mat-flat-button
+            type="button"
+            [disabled]="!currentAnswered()"
+            (click)="go(1)"
+          >
+            Next
+          </button>
         }
       </div>
     </section>

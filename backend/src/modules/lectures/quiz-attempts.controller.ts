@@ -19,6 +19,7 @@ import {
   HistoryQueryDto,
   QuizAttemptDto,
   QuizAttemptSummaryDto,
+  StartAttemptDto,
 } from './dto/quiz-attempt.dto';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { User } from '../users/entities/user.entity';
@@ -40,12 +41,15 @@ export class QuizAttemptsController {
   ) {}
 
   @Post('lectures/:lectureId/quiz/attempts')
-  @ApiOperation({ summary: 'Start a sitting; pre or post is decided here' })
+  @ApiOperation({ summary: 'Start a sitting; say which test, or let us infer' })
   async start(
     @Param('lectureId', ParseUUIDPipe) lectureId: string,
+    @Body() dto: StartAttemptDto,
     @CurrentUser() user: User,
   ): Promise<QuizAttemptDto> {
-    return QuizAttemptDto.from(await this.attempts.start(lectureId, user));
+    return QuizAttemptDto.from(
+      await this.attempts.start(lectureId, user, dto.phase),
+    );
   }
 
   @Get('lectures/:lectureId/quiz/attempts/open')

@@ -172,7 +172,11 @@ export class LectureDetailComponent {
         // spinner where the lecture is meant to be.
         // Whatever the lecture leads with. Almost always the video; a lecture
         // that is only slides opens on them rather than on an empty stage.
-        this.view.set(this.views()[0] ?? 'video');
+        // Unless the link asked for a part by name — Review the slides on the
+        // results page does, because the reader has already watched. EYE-62.
+        const asked = this.route.snapshot.queryParamMap.get('view');
+        const wanted = this.views().find((option) => option === asked);
+        this.view.set(wanted ?? this.views()[0] ?? 'video');
         if (this.hasVideo()) this.openVideo();
         if (this.hasTranscript()) this.loadTranscript();
         this.markStarted(id);

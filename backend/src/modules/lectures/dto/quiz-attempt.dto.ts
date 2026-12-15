@@ -20,6 +20,20 @@ export class AnswerQuestionDto {
   chosenIndex?: number | null;
 }
 
+/**
+ * Which test is being sat.
+ *
+ * Optional: a learner who navigates to the quiz on its own leaves it out and
+ * the server works it out from their progress. The lecture flow sends it,
+ * because the door the learner came through is what decides. See EYE-56.
+ */
+export class StartAttemptDto {
+  @ApiPropertyOptional({ enum: QuizPhase })
+  @IsOptional()
+  @IsEnum(QuizPhase)
+  phase?: QuizPhase;
+}
+
 export class HistoryQueryDto {
   @ApiPropertyOptional({ format: 'uuid' })
   @IsOptional()

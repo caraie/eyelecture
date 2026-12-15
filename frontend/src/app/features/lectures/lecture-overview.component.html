@@ -108,12 +108,50 @@
             <mat-icon>schedule</mat-icon>
             In progress
           </span>
-        } @else if (offersPreQuiz()) {
-          <span class="note">
-            It opens with a short pretest. You can skip it.
-          </span>
+        }
+
+        @if (offersPreQuiz()) {
+          <span class="note">It opens with a short pretest. You can skip it.</span>
         }
       </div>
+
+      <!-- How it has gone so far. The last sitting is spelled out because it
+           is the one anybody wants; the rest are a list, and a pretest next to
+           the post-test that followed it is the whole point of taking both.
+           See EYE-55. -->
+      @if (lastAttempt(); as last) {
+        <section class="record">
+          <h2 class="el-title">How you have done</h2>
+
+          <a class="last" [routerLink]="['/app/activity/attempts', last.id]">
+            <span class="l-score">{{ last.score }}/{{ last.total }}</span>
+            <span class="l-pct">{{ percent(last) }}%</span>
+            <span class="l-what">
+              {{ phaseLabels[last.phase] }}
+              <span class="l-when">{{ last.submittedAt | date: 'longDate' }}</span>
+            </span>
+            <mat-icon>chevron_right</mat-icon>
+          </a>
+
+          @if (earlierAttempts().length) {
+            <ul class="earlier">
+              @for (attempt of earlierAttempts(); track attempt.id) {
+                <li>
+                  <a [routerLink]="['/app/activity/attempts', attempt.id]">
+                    <span class="e-what">{{ phaseLabels[attempt.phase] }}</span>
+                    <span class="e-when">
+                      {{ attempt.submittedAt | date: 'mediumDate' }}
+                    </span>
+                    <span class="e-score">
+                      {{ attempt.score }}/{{ attempt.total }}
+                    </span>
+                  </a>
+                </li>
+              }
+            </ul>
+          }
+        </section>
+      }
 
       <!-- Straight to the part they came back for. Somebody returning days
            later wants the slides, or the questions, and should not have to
