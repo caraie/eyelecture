@@ -43,10 +43,13 @@ and LECTURE in their navy, as theirs does.
 
 Three numbers, and they are all about the eye:
 
-* the box is the eye's own ink, so `height: 22px` means an eye 22px tall and
-  nothing has to be guessed at the other end
-* the cap height of the word is half the eye's height
-* the gap between them is a third of it
+* the cap height of the word is 92% of the eye's height. The eye is a wide
+  almond, so it is short for how much room it takes up, and a word set at half
+  of it reads as a caption under a picture rather than as the other half of a
+  mark
+* the gap between them is a quarter of the eye's height
+* the box is the taller of the two — the cap and the tail of the y together
+  reach past the almond — so a height in CSS is very nearly the eye's
 
 Rebuild it with `python3 lockup.py`. Their own lockup is still in
 `eyelecture-logo.svg` and is what to send anyone who asks for *their* logo.

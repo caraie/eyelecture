@@ -33,10 +33,14 @@ BLUE = "#0757CD"
 NAVY = "#081931"
 WHITE = "#FFFFFF"
 
-# Of the eye's height. Both were settled by looking at it at 24px, which is
-# the size that matters: a lockup that only works at 200px is a picture.
-CAP_RATIO = 0.50
-GAP_RATIO = 0.30
+# Of the eye's height, and settled by looking at it at the size an app bar
+# actually uses: a lockup that only works at 200px is a picture.
+#
+# The eye is a wide almond, so its height is small for how much room it takes
+# up, and a word set at half of it reads as a caption under a picture rather
+# than as the other half of a mark. Near parity is what makes it one thing.
+CAP_RATIO = 0.92
+GAP_RATIO = 0.26
 
 
 def eye() -> tuple[str, float, float, float, float]:
@@ -91,6 +95,25 @@ def cap_height(size: float) -> float:
     return size * reported / font["head"].unitsPerEm
 
 
+def descender(size: float) -> float:
+    """
+    How far below the baseline the word actually goes.
+
+    The y of Eye, and nothing else in EyeLecture goes below the line. Measured
+    rather than taken from the font's own descender metric, which allows for
+    glyphs this word does not contain and would leave a band of air under the
+    mark that nothing is standing in.
+    """
+    font = TTFont(FONT)
+    glyphs = font.getGlyphSet()
+    pen = SVGPathPen(glyphs)
+    glyphs[font.getBestCmap()[ord("y")]].draw(pen)
+    # Odd-numbered values in the path are the y coordinates.
+    numbers = [float(n) for n in re.findall(r"-?\d+(?:\.\d+)?", pen.getCommands())]
+    lowest = min(numbers[1::2])
+    return max(0.0, -lowest) * size / font["head"].unitsPerEm
+
+
 def one_colour(body: str) -> str:
     """
     The eye in white, with the continents knocked out of the earth.
@@ -129,7 +152,14 @@ def build(name: str, lid: str, first: str, rest: str, reverse: bool = False) -> 
 
     text_x = eye_w + gap
     total = text_x + eye_w_text + rest_w
-    baseline = eye_h / 2 + cap / 2
+
+    # The box is the taller of the two, not the eye on its own: with the word
+    # set near the eye's own height, its cap and the tail of the y together
+    # reach past the almond, and a box cut to the eye would clip them.
+    drop = descender(size)
+    box_h = max(eye_h, cap + drop)
+    eye_y = (box_h - eye_h) / 2
+    baseline = (box_h - (cap + drop)) / 2 + cap
 
     body = (
         one_colour(art) if reverse else art.replace(f'fill="{NAVY}"', f'fill="{lid}"')
@@ -138,8 +168,8 @@ def build(name: str, lid: str, first: str, rest: str, reverse: bool = False) -> 
     with open(os.path.join(HERE, name), "w") as handle:
         handle.write(
             f'<svg xmlns="http://www.w3.org/2000/svg" '
-            f'viewBox="0 0 {total:.2f} {eye_h:.2f}" '
-            f'width="{total:.0f}" height="{eye_h:.0f}" '
+            f'viewBox="0 0 {total:.2f} {box_h:.2f}" '
+            f'width="{total:.0f}" height="{box_h:.0f}" '
             f'role="img" aria-label="EyeLecture">\n'
             f"  <title>EyeLecture</title>\n"
             # Clipped, not cropped. The artwork is the whole lockup — their
@@ -149,7 +179,8 @@ def build(name: str, lid: str, first: str, rest: str, reverse: bool = False) -> 
             # back and the two print on top of each other.
             f'  <clipPath id="eye"><rect x="{x0:.2f}" y="{y0:.2f}" '
             f'width="{eye_w:.2f}" height="{eye_h:.2f}"/></clipPath>\n'
-            f'  <g clip-path="url(#eye)" transform="translate({-x0:.2f} {-y0:.2f})">'
+            f'  <g clip-path="url(#eye)" '
+            f'transform="translate({-x0:.2f} {eye_y - y0:.2f})">'
             f"{body}</g>\n"
             f'  <g transform="translate({text_x:.2f} {baseline:.2f})">'
             f'<g fill="{first}">{eye_path}</g>'
