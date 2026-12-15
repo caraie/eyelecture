@@ -80,8 +80,10 @@ type SaveState = 'idle' | 'saving' | 'saved' | 'failed';
         --paper-ink: #1d2733;
         --rule-step: 30px;
         --rule-gap: 29px;
-        --pad-left: 56px;
-        --margin-x: 46px;
+        /* Narrow enough to leave the writing room in a 360px column, wide
+           enough that the margin reads as a margin. */
+        --pad-left: 44px;
+        --margin-x: 34px;
       }
 
       :host-context([data-theme='dark']) {
@@ -91,7 +93,13 @@ type SaveState = 'idle' | 'saving' | 'saved' | 'failed';
         --paper-ink: #e6e9ee;
       }
 
+      /* A column, so that beside the stage the sheet takes whatever height is
+         left after the heading — the paper ends where the video ends. */
       .pad {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        min-height: 320px;
         border: 1px solid var(--md-sys-color-outline-variant);
         border-radius: var(--md-sys-shape-corner-lg);
         background: var(--paper);
@@ -100,6 +108,7 @@ type SaveState = 'idle' | 'saving' | 'saved' | 'failed';
       }
 
       .pad-head {
+        flex: none;
         display: flex;
         align-items: center;
         gap: var(--sp-2);
@@ -135,12 +144,15 @@ type SaveState = 'idle' | 'saving' | 'saved' | 'failed';
 
       .sheet {
         display: block;
+        flex: 1;
         width: 100%;
-        height: 340px;
+        min-height: 260px;
         box-sizing: border-box;
-        padding: 0 var(--sp-5) var(--sp-5) var(--pad-left);
+        padding: 0 var(--sp-4) var(--sp-5) var(--pad-left);
         border: 0;
-        resize: vertical;
+        /* The panel's height comes from the stage beside it; a drag handle on
+           the corner would only fight that. */
+        resize: none;
         overflow-y: auto;
 
         font: inherit;

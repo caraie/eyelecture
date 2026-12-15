@@ -10,6 +10,24 @@
       >
         <mat-icon>menu</mat-icon>
       </button>
+
+      <!-- The desktop one. Collapsing the navigation to a rail is not the same
+           as hiding it: every destination is still one click away, which is
+           what somebody moving between a lecture and the bank wants. The
+           drawer above is what narrow screens get instead. Absent in wide
+           mode, where there is no navigation to collapse. See EYE-73. -->
+      @if (!viewMode.wide()) {
+        <button
+          mat-icon-button
+          class="rail-toggle"
+          type="button"
+          [attr.aria-label]="viewMode.rail() ? 'Expand the navigation' : 'Collapse the navigation'"
+          [attr.aria-pressed]="viewMode.rail()"
+          (click)="viewMode.toggleRail()"
+        >
+          <mat-icon>{{ viewMode.rail() ? 'menu' : 'menu_open' }}</mat-icon>
+        </button>
+      }
     }
 
     <!-- Their eye, our word. The word in their file is set in a face nobody
@@ -85,7 +103,11 @@
 
   <!-- The navigation goes away in wide mode as well as while the account is
        locked: different reasons, same result on screen. See EYE-38. -->
-  <div class="body" [class.no-nav]="locked() || viewMode.wide()">
+  <div
+    class="body"
+    [class.no-nav]="locked() || viewMode.wide()"
+    [class.railed]="viewMode.rail()"
+  >
     @if (!locked() && !viewMode.wide()) {
       <!-- Backdrop only exists on narrow screens, where the nav is a drawer. -->
       @if (navOpen()) {
@@ -96,13 +118,20 @@
         @for (group of navGroups(); track group.title) {
           <div class="navgrp">{{ group.title }}</div>
           @for (item of group.items; track item.route) {
+            <!-- The tooltip is the label when the label is not on screen. It
+                 is bound either way rather than switched on and off, because a
+                 tooltip that repeats a visible word is harmless and a missing
+                 one on a rail of icons is not. -->
             <a
               [routerLink]="item.route"
               routerLinkActive="active"
+              [matTooltip]="item.label"
+              [matTooltipDisabled]="!viewMode.rail()"
+              matTooltipPosition="right"
               (click)="closeNav()"
             >
               <mat-icon>{{ item.icon }}</mat-icon>
-              <span>{{ item.label }}</span>
+              <span class="label">{{ item.label }}</span>
               @if (item.badge && pendingCount() > 0) {
                 <span class="count">{{ pendingCount() }}</span>
               }

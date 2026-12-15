@@ -50,6 +50,12 @@
   display: none;
 }
 
+/* The desktop collapse. Hidden where the navigation is a drawer, which the
+   button beside it already opens. */
+.rail-toggle {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
 .account {
   display: inline-flex;
   align-items: center;
@@ -148,6 +154,61 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
+/* ---- The rail (EYE-73) ----
+   Collapsed, the navigation is its icons and nothing else. The labels are
+   taken out of the flow rather than merely hidden, so the column can be the
+   width of an icon and its padding, and the tooltip carries the name.
+
+   Only on a desktop: under 960px the navigation is already a drawer, and a
+   drawer that opens as a rail of unlabelled icons helps nobody. */
+@media (min-width: 961px) {
+  .body.railed:not(.no-nav) {
+    grid-template-columns: 62px minmax(0, 1fr);
+    gap: var(--sp-4);
+  }
+
+  .body.railed .sidenav {
+    padding: var(--sp-2) 7px;
+
+    a {
+      position: relative;
+      justify-content: center;
+      padding: 10px 0;
+      gap: 0;
+    }
+
+    .label {
+      display: none;
+    }
+
+    .navgrp {
+      /* A heading with nothing under it that is wide enough to read is a
+         heading that breaks the column. A rule stands in for it. */
+      height: 1px;
+      margin: var(--sp-2) 6px;
+      padding: 0;
+      overflow: hidden;
+      text-indent: -999px;
+      background: var(--md-sys-color-outline-variant);
+
+      &:first-child {
+        display: none;
+      }
+    }
+
+    /* On the icon rather than after the label, where there is no room. */
+    .count {
+      position: absolute;
+      transform: translate(11px, -11px);
+      min-width: 16px;
+      height: 16px;
+      margin-left: 0;
+      padding: 0 4px;
+      font-size: 10.5px;
+    }
+  }
+}
+
 .sidenav {
   position: sticky;
   top: 84px;
@@ -170,6 +231,10 @@
 @media (max-width: 960px) {
   .nav-toggle {
     display: inline-flex;
+  }
+
+  .rail-toggle {
+    display: none;
   }
 
   .body {

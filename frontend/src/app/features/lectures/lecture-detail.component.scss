@@ -46,18 +46,36 @@
   }
 }
 
-el-notes-panel.notes {
-  display: block;
-  margin-top: var(--sp-3);
-}
-
 /* ---- The stage (EYE-45, EYE-48) ----
-   The material, the whole width. The panel that used to sit beside it held the
-   objectives, and the objectives belong on the overview — read before you
+   The material, the whole width — until the notepad is open, when it gives up
+   a column rather than being covered by one. The panel that used to live here
+   held the objectives, and those belong on the overview: read before you
    start, not out of the corner of an eye while a video plays. */
 .stage {
   .screen {
     min-width: 0;
+  }
+
+  &.with-notes {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    gap: var(--sp-4);
+    align-items: stretch;
+
+    /* Under a laptop there is no second column to give: the notepad goes back
+       under the stage rather than squeezing both into something unusable. */
+    @media (max-width: 1100px) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}
+
+.side-notes {
+  min-width: 0;
+
+  el-notes-panel {
+    display: block;
+    height: 100%;
   }
 }
 

@@ -86,7 +86,7 @@
     </mat-menu>
   </div>
 
-  <section class="stage">
+  <section class="stage" [class.with-notes]="notesOpen()">
     <div class="screen">
       <!-- Kept in the DOM rather than switched out: destroying the player to
            show the slides would lose where the reader was in the lecture. -->
@@ -156,17 +156,19 @@
         </div>
       }
     </div>
-  </section>
 
-  <!-- Under the stage, pushing the page down rather than covering it: the
-       video is what is being annotated, and it keeps playing. -->
-  @if (notesOpen()) {
-    <el-notes-panel
-      class="notes"
-      [lectureId]="lecture.id"
-      (closed)="notesOpen.set(false)"
-    />
-  }
+    <!-- Beside the stage, not under it: a notepad below the video means the
+         writing is off screen while the lecture is on it. The stage gives up
+         the width rather than being covered. See EYE-72. -->
+    @if (notesOpen()) {
+      <aside class="side-notes">
+        <el-notes-panel
+          [lectureId]="lecture.id"
+          (closed)="notesOpen.set(false)"
+        />
+      </aside>
+    }
+  </section>
 
   <!-- The way out of the lecture and on to the post-lecture quiz. One button:
        finishing and being asked the questions are the same decision. -->

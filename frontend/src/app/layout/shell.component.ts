@@ -4,6 +4,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatDividerModule } from '@angular/material/divider';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { AuthService } from '../core/services/auth.service';
 import { ViewModeService } from '../core/services/view-mode.service';
 import { ThemeService } from '../core/services/theme.service';
@@ -30,6 +31,7 @@ interface NavItem {
     MatButtonModule,
     MatMenuModule,
     MatDividerModule,
+    MatTooltipModule,
     AccountBannerComponent,
   ],
   templateUrl: './shell.component.html',
